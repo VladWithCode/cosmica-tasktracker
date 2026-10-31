@@ -20,7 +20,7 @@ const themeLabels: Record<string, string> = {
     dark: "Tema: oscuro",
 };
 
-export function TopAppBar({ align = "left", showBackButton = false, title = "Routine Ritual" }: TopAppBarProps) {
+export function TopAppBar({ align = "left", showBackButton = false, title = "Cosmica Tasktracker" }: TopAppBarProps) {
     const router = useRouter();
     const { preference, cycle } = useTheme();
 

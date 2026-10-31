@@ -120,7 +120,7 @@ export function RoutineConfigurationPage() {
                             <MaterialIcon name="person" filled className="text-2xl" />
                         </div>
                         <h1 className="truncate font-display text-lg font-extrabold uppercase tracking-widest text-on-surface">
-                            Routine Ritual
+                            Cosmica Tasktracker
                         </h1>
                     </div>
                 </div>

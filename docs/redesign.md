@@ -2,7 +2,7 @@
 
 Branch: `feat/redesign`
 Started: 2026-10-30
-Status: Planning complete, implementation not started
+Status: Phase 1 complete; next is phase 2 (system components + shell)
 
 This document is the source of truth for the redesign. It records the design
 decisions, the reasons behind them, and the order of work. Update the progress
@@ -134,8 +134,9 @@ the *Solo Leveling* System look and to daily use:
   short blue-to-cyan "energy" gradient.
 - **Alert windows** (failed/penalty, destructive confirmations) use the same
   frame in red.
-- **Optional scanline overlay** (very low opacity, static) on window
-  backgrounds only. Decide in phase 1 by eye; drop it if it hurts text.
+- **No scanline overlay.** Dropped in phase 1: it adds noise behind text,
+  most of all in the light theme, and the grid already gives the HUD
+  texture.
 
 ### 3.2 Color
 
@@ -241,7 +242,12 @@ Skill pairing **Orbitron + Exo 2** (futuristic display + readable body).
   0.875 small, 1 body (16 px minimum for body), 1.125 lead, 1.25 window title,
   1.5 page title, 2.25–3 big numbers. Line height 1.5 body, 1.2 display.
 - Tailwind tokens: `--font-display` (Orbitron) and `--font-sans` (Exo 2).
-  Remove `--font-headline/body/label`.
+  `--font-headline/body/label` are legacy aliases to Exo 2, removed in
+  phase 7.
+- Orbitron has proportional digits and no `tnum` feature (checked in the
+  font file). Numbers that change while visible (counters, live progress %)
+  use Exo 2 with `tabular-nums` at display weight, so they do not jitter.
+  Orbitron is for titles and static numbers.
 
 ### 3.4 Icons
 
@@ -472,20 +478,23 @@ Legacy-to-semantic mapping used in phase 1:
 
 | Legacy class root | New token |
 | --- | --- |
-| `surface`, `background`, `surface-dim`, `surface-container-lowest` | `background` |
-| `surface-container-low`, `surface-container`, `surface-bright` | `card` |
+| `surface` | `background` |
+| `surface-container-lowest`, `surface-container-low`, `surface-container` | `card` |
 | `surface-container-high`, `surface-container-highest`, `surface-variant` | `secondary` |
 | `on-surface`, `on-background`, `foreground` | `foreground` |
 | `on-surface-variant`, `outline` | `muted-foreground` |
 | `outline-variant` | `border` |
 | `primary`, `primary-dim`, `surface-tint` | `primary` |
-| `primary-container`, `primary-fixed*`, `secondary-container` | `secondary` |
-| `on-primary*` | `primary-foreground` |
-| `secondary`, `secondary-dim` | `primary-text` |
-| `tertiary*` | `success` |
+| `primary-container` | `secondary` |
+| `on-primary` | `primary-foreground` |
+| `tertiary` | `success` |
 | `error`, `error-dim` | `destructive` |
-| `error-container` | `destructive` at 10% |
-| `on-error*` | `destructive-foreground` |
+| `error-container` | `destructive` at 12% |
+| `on-error` | `destructive-foreground` |
+| `font-headline`, `font-body`, `font-label` | Exo 2 (same as `font-sans`) |
+
+Only names actually used in `.tsx` files got an alias. Legacy `secondary`
+(MD3) had no app usages, so `secondary` is the shadcn semantic token.
 
 ---
 
@@ -497,7 +506,7 @@ a manual check in light (first) and dark at 375 px and 1280 px, and one
 commit.
 
 - [x] **Phase 0 – Plan.** This document. Branch `feat/redesign`.
-- [ ] **Phase 1 – Foundations.** `styles.css` tokens (dark/light, OKLCH),
+- [x] **Phase 1 – Foundations.** `styles.css` tokens (dark/light, OKLCH),
       legacy MD3 remap, radius, glow/grid/corner utilities, window-open
       keyframes, reduced-motion rule. Self-host Orbitron + Exo 2, remove
       Manrope/Space Grotesk/Roboto Mono. Update `index.html` (font links,
@@ -512,6 +521,10 @@ commit.
       `notifications/notif_sw.ts` fallback title, backend push title in
       `internal/routes/notifications.go`, `README.md` heading.
       Decide on scanlines.
+      Done: also renamed `public/manifest.json` (was the TanStack sample).
+      Fonts are self-hosted latin-subset variable woff2 files
+      (`Orbitron-latin-var.woff2`, `Exo2-latin-var.woff2`), preloaded in
+      `index.html`. Material Symbols link stays until phase 7.
 - [ ] **Phase 2 – System components + shell.** `SystemWindow`,
       `QuestProgress`, `SystemMessage` (sonner theme). Bottom nav (mobile),
       sidebar (desktop), new `TopAppBar`, create-only FAB, `AppShell` with
@@ -622,3 +635,6 @@ product name is Cosmica Tasktracker.
 | 2026-10-30 | Re-theme via legacy remap first, migrate class names per screen | Keeps the app working at every commit |
 | 2026-10-30 | Timeline is a Lista / Línea de tiempo toggle in Misiones, stored in `?vista=`; `/dashboard/` redirects | User decision; search param keeps deep links and back button working; redirect keeps old links alive |
 | 2026-10-30 | Product name: Cosmica Tasktracker (frontend, PWA manifest, push title, README) | User decision; ends the Routine Ritual / Cosmica split |
+| 2026-10-30 | Live-changing numbers use Exo 2 `tabular-nums`, not Orbitron | Orbitron has no tabular figures; changing counters would jitter |
+| 2026-10-30 | No scanlines | Noise behind text; grid is enough texture |
+| 2026-10-30 | `surface-container-lowest` aliases to `card`, not `background` | Old light value was white; keeps inputs and wells on white in the primary theme |

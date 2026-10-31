@@ -22,10 +22,10 @@ export default defineConfig({
                 type: 'module',
             },
             manifest: {
-                name: 'Cosmica Task Tracker',
+                name: 'Cosmica Tasktracker',
                 short_name: 'Cosmica',
                 description: 'Task your tracks',
-                theme_color: '#ffffff',
+                theme_color: '#f2f7fd',
                 icons: [
                     {
                         src: '/icon-192x192.png',

@@ -56,7 +56,7 @@ self.addEventListener("push", (event) => {
             tag: payload.tag || "routine-ritual-task-reminder",
     };
 
-    event.waitUntil(self.registration.showNotification(payload.title || "Routine Ritual", options));
+    event.waitUntil(self.registration.showNotification(payload.title || "Cosmica Tasktracker", options));
 });
 
 self.addEventListener("notificationclick", (event) => {

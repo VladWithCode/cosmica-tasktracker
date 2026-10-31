@@ -13,7 +13,7 @@ function getStoredPreference(): ThemePreference {
     } catch {
         // localStorage unavailable
     }
-    return "system";
+    return "light";
 }
 
 function getResolvedTheme(preference: ThemePreference): "light" | "dark" {
@@ -21,7 +21,7 @@ function getResolvedTheme(preference: ThemePreference): "light" | "dark" {
     return window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
 }
 
-const THEME_COLORS = { light: "#fdf8ff", dark: "#0d0d18" } as const;
+const THEME_COLORS = { light: "#f2f7fd", dark: "#050a14" } as const;
 
 function applyTheme(preference: ThemePreference) {
     const resolved = getResolvedTheme(preference);

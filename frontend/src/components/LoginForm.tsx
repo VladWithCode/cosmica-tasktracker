@@ -68,7 +68,7 @@ export default function LoginForm({ onLoginSuccess }: LoginFormProps) {
                         <MaterialIcon name="auto_awesome" filled className="text-3xl" />
                     </div>
                     <p className="font-label text-xs font-bold uppercase tracking-widest text-on-surface-variant">
-                        Routine Ritual
+                        Cosmica Tasktracker
                     </p>
                     <h1 className="mt-2 font-display text-4xl font-extrabold tracking-tight text-on-surface">
                         Bienvenido

@@ -1,4 +1,4 @@
-# Cosmica Task Tracker
+# Cosmica Tasktracker
 
 The future app to track task and everything in your life. 
 

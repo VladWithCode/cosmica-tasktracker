@@ -5,27 +5,25 @@
         <meta name="viewport" content="width=device-width, initial-scale=1.0" />
         <script>
             // Apply theme before first paint to prevent FOUC
-            (function(){var t=localStorage.getItem('theme-preference');var d=(t==='dark'||(t!=='light'&&matchMedia('(prefers-color-scheme:dark)').matches));document.documentElement.classList.add(d?'dark':'light');var m=document.querySelector('meta[name="theme-color"]');if(m)m.setAttribute('content',d?'#0d0d18':'#fdf8ff')})();
+            (function(){var t=localStorage.getItem('theme-preference');var d=(t==='dark'||(t==='system'&&matchMedia('(prefers-color-scheme:dark)').matches));document.documentElement.classList.add(d?'dark':'light');var m=document.querySelector('meta[name="theme-color"]');if(m)m.setAttribute('content',d?'#050a14':'#f2f7fd')})();
         </script>
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-        <link
-            href="https://fonts.googleapis.com/css2?family=Manrope:wght@200..800&display=swap"
-            rel="stylesheet"
-        />
+        <link rel="preload" href="/fonts/Exo2-latin-var.woff2" as="font" type="font/woff2" crossorigin />
+        <link rel="preload" href="/fonts/Orbitron-latin-var.woff2" as="font" type="font/woff2" crossorigin />
         <link
             href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=block"
             rel="stylesheet"
         />
         <link rel="icon" href="/favicon.ico" />
-        <meta name="theme-color" content="#0d0d18" />
+        <meta name="theme-color" content="#f2f7fd" />
         <meta
             name="description"
-            content="Cosmica Task Tracker"
+            content="Cosmica Tasktracker: misiones diarias, rutinas y bitácora"
         />
         <link rel="apple-touch-icon" href="/logo192.png" />
         <link rel="manifest" href="/manifest.json" />
-        <title>Routine Ritual</title>
+        <title>Cosmica Tasktracker</title>
     </head>
     <body>
         <div id="app"></div>
