@@ -95,7 +95,7 @@ export function RoutineConfigurationPage() {
                             ? "La plantilla diaria se guardó correctamente"
                             : "La tarea se guardó correctamente",
                     );
-                    router.history.push("/dashboard");
+                    router.history.push("/tasks");
                 },
                 onError: (error) => {
                     toast.error(error.message || "No se pudo guardar la tarea");
@@ -109,9 +109,9 @@ export function RoutineConfigurationPage() {
             <header className="fixed top-0 z-50 flex w-full items-center justify-between bg-surface/90 bg-gradient-to-b from-surface-container/80 to-transparent px-6 py-4 shadow-[0_20px_50px_rgba(112,0,255,0.15)] backdrop-blur-xl">
                 <div className="flex min-w-0 items-center gap-4">
                     <Link
-                        aria-label="Volver al timeline"
+                        aria-label="Volver a misiones"
                         className="text-on-surface-variant transition-all duration-300 hover:text-primary active:scale-95"
-                        to="/dashboard"
+                        to="/tasks"
                     >
                         <MaterialIcon name="arrow_back" className="text-2xl" />
                     </Link>

@@ -1,5 +1,5 @@
 import { useMemo } from "react";
-import { MaterialIcon } from "@/components/ui/MaterialIcon";
+import { GlassWater, Square } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { TaskStatus } from "@/types/task";
 
@@ -95,7 +95,7 @@ export function CounterTaskProgress({
     const usesLitros = water && [description, title, category].some(
         (field) => typeof field === "string" && field.toLowerCase().includes("litro"),
     );
-    const iconName = water ? "local_drink" : "circle";
+    const UnitIcon = water ? GlassWater : Square;
     const unitLabel = water ? (usesLitros ? "Litro" : "Vaso") : "Unidad";
     const summaryLabel = water ? (usesLitros ? "litros" : "vasos") : "unidades";
 
@@ -103,28 +103,28 @@ export function CounterTaskProgress({
         <section
             aria-label={`Progreso del contador: ${safeCurrent} de ${normalizedTarget} ${summaryLabel}`}
             className={cn(
-                "rounded-xl border border-outline-variant/10 bg-surface-container-lowest",
+                "rounded-sm border border-primary/25 bg-background/60",
                 compact ? "p-3" : "p-4",
             )}
             role="group"
         >
             <div className="flex items-center justify-between gap-3">
                 <div className="min-w-0">
-                    <p className="font-label text-[10px] font-bold uppercase tracking-widest text-on-surface-variant">
-                        {water ? "Hidratación" : "Contador"}
+                    <p className="text-xs font-bold uppercase tracking-[0.18em] text-muted-foreground">
+                        {water ? "Hidratación" : "Objetivo"}
                     </p>
                     <p
                         aria-live="polite"
                         className={cn(
-                            "font-display font-extrabold tracking-tight tabular-nums text-on-surface",
+                            "font-bold tabular-nums text-foreground",
                             compact ? "mt-1 text-base" : "mt-1 text-xl",
                         )}
                     >
                         {safeCurrent}
-                        <span className="text-on-surface-variant">/{normalizedTarget}</span>
+                        <span className="text-muted-foreground">/{normalizedTarget}</span>
                         <span
                             className={cn(
-                                "ml-2 font-bold text-on-surface-variant",
+                                "ml-2 font-semibold text-muted-foreground",
                                 compact ? "text-xs" : "text-sm",
                             )}
                         >
@@ -134,10 +134,8 @@ export function CounterTaskProgress({
                 </div>
                 <span
                     className={cn(
-                        "rounded-full px-2 py-0.5 font-label text-[10px] font-extrabold uppercase tracking-widest tabular-nums",
-                        taskCompleted
-                            ? "bg-tertiary/15 text-tertiary"
-                            : "bg-primary/10 text-primary",
+                        "text-sm font-bold tabular-nums",
+                        taskCompleted ? "text-success" : "text-primary-text",
                     )}
                 >
                     {Math.round(percentage)}%
@@ -155,19 +153,19 @@ export function CounterTaskProgress({
                     <li
                         aria-label={`${unitLabel} ${index + 1}: ${unit.filled ? "completada" : "pendiente"}`}
                         className={cn(
-                            "flex aspect-square items-center justify-center rounded-md transition-all duration-300",
+                            "flex aspect-square items-center justify-center rounded-sm border transition-colors duration-150",
                             unit.filled
-                                ? water
-                                    ? "bg-tertiary/15 text-tertiary"
-                                    : "bg-primary/15 text-primary"
-                                : "bg-surface-container-highest/50 text-on-surface-variant/40",
+                                ? "border-primary/50 bg-primary/10 text-primary-text"
+                                : "border-border text-muted-foreground/50",
                         )}
                         key={index}
                     >
-                        <MaterialIcon
-                            filled={unit.filled}
-                            name={iconName}
-                            className={cn(compact ? "text-base" : "text-lg")}
+                        <UnitIcon
+                            aria-hidden
+                            className={cn(
+                                compact ? "size-4" : "size-5",
+                                unit.filled && !water && "fill-current",
+                            )}
                         />
                     </li>
                 ))}
@@ -176,8 +174,7 @@ export function CounterTaskProgress({
             {normalizedTarget > visualLimit ? (
                 <p
                     className={cn(
-                        "mt-2 text-on-surface-variant",
-                        compact ? "text-[10px]" : "text-xs",
+                        "mt-2 text-xs text-muted-foreground",
                     )}
                 >
                     Mostrando resumen visual de {normalizedTarget} {summaryLabel}.

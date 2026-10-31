@@ -1,14 +1,34 @@
 import { useMemo, useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { createFileRoute, Link, useRouter } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate, useRouter } from "@tanstack/react-router";
+import {
+    Check,
+    CheckCheck,
+    ChevronDown,
+    ChevronUp,
+    CircleCheck,
+    Loader2,
+    Plus,
+    Repeat,
+    TriangleAlert,
+} from "lucide-react";
 import { toast } from "sonner";
 import { AppShell } from "@/components/layout/AppShell";
+import { SystemWindow } from "@/components/system/SystemWindow";
 import {
     CounterTaskProgress,
     isCounterTask,
 } from "@/components/tasks/CounterTaskProgress";
 import { DayProgress } from "@/components/tasks/DayProgress";
-import { MaterialIcon } from "@/components/ui/MaterialIcon";
+import { TaskTimeline } from "@/components/tasks/TaskTimeline";
+import {
+    Dialog,
+    DialogContent,
+    DialogDescription,
+    DialogHeader,
+    DialogTitle,
+} from "@/components/ui/dialog";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { cn } from "@/lib/utils";
 import { sortTasksForFeed } from "@/lib/taskSort";
 import {
@@ -18,8 +38,12 @@ import {
 } from "@/queries/tasks";
 import type { TaskFeedItem } from "@/types/task";
 
+type TasksView = "lista" | "linea";
+
 export const Route = createFileRoute("/tasks/")({
     component: RouteComponent,
+    validateSearch: (search: Record<string, unknown>): { vista?: "linea" } =>
+        search.vista === "linea" ? { vista: "linea" } : {},
 });
 
 interface HourBucketData {
@@ -29,43 +53,78 @@ interface HourBucketData {
 }
 
 function RouteComponent() {
+    const { vista } = Route.useSearch();
+    const navigate = useNavigate({ from: "/tasks/" });
     const { data, error, isError, isLoading, refetch } = useQuery(getTodayTasksOpts);
     const tasks = data?.feedItems ?? [];
     const buckets = useMemo(() => buildBuckets(tasks), [tasks]);
-    const formattedDate = new Date().toLocaleDateString("es-MX", {
-        day: "2-digit",
-        month: "long",
-        weekday: "long",
-    });
+    const view: TasksView = vista ?? "lista";
+
+    const changeView = (next: string) => {
+        void navigate({ search: next === "linea" ? { vista: "linea" } : {} });
+    };
 
     return (
         <AppShell title="Misiones">
-            <main className="relative mx-auto min-h-full max-w-4xl px-6 pb-36 pt-8">
-                <div className="pointer-events-none absolute left-1/2 top-16 h-80 w-80 -translate-x-1/2 rounded-full bg-primary/5 blur-[120px]" />
-                <section className="relative mb-8">
-                    <p className="font-label text-xs font-bold uppercase tracking-widest text-on-surface-variant">
-                        {formattedDate}
-                    </p>
-                    <h2 className="mt-2 font-display text-4xl font-extrabold tracking-tight text-on-surface">
-                        Hoy
-                    </h2>
-                </section>
-
-                <DayProgress />
-
-                {isLoading ? <TasksLoadingState /> : null}
-                {isError ? <TasksErrorState error={error} onRetry={() => void refetch()} /> : null}
-                {!isLoading && !isError && tasks.length === 0 ? <TasksEmptyState /> : null}
-                {!isLoading && !isError && tasks.length > 0 ? (
-                    <section className="relative space-y-5">
-                        {buckets.map((bucket) => (
-                            <HourBucket
-                                bucket={bucket}
-                                key={bucket.hour === null ? "unscheduled" : bucket.hour}
-                            />
-                        ))}
-                    </section>
-                ) : null}
+            <main className="mx-auto min-h-full max-w-3xl px-4 pb-36 pt-6 sm:px-6">
+                {isError ? (
+                    <SystemWindow title="Error" variant="alert" badge>
+                        <p className="text-foreground">El Sistema no respondió.</p>
+                        <p className="mt-1 text-sm text-muted-foreground">
+                            {error?.message || "No se pudieron cargar las misiones."}
+                        </p>
+                        <button
+                            className="mt-4 flex h-11 items-center rounded-sm border border-destructive/60 px-4 text-sm font-semibold text-destructive transition-colors duration-150 hover:bg-destructive/10"
+                            onClick={() => void refetch()}
+                            type="button"
+                        >
+                            Reintentar
+                        </button>
+                    </SystemWindow>
+                ) : (
+                    <SystemWindow
+                        badge
+                        glow="md"
+                        subtitle={`Misiones de hoy · ${formatToday()}`}
+                        title="Misión diaria"
+                    >
+                        <DayProgress />
+                        {isLoading ? <TasksLoadingState /> : null}
+                        {!isLoading && tasks.length === 0 ? <TasksEmptyState /> : null}
+                        {!isLoading && tasks.length > 0 ? (
+                            <Tabs onValueChange={changeView} value={view}>
+                                <TabsList
+                                    aria-label="Vista de misiones"
+                                    className="grid h-11 w-full grid-cols-2 rounded-sm border border-primary/30 bg-muted p-1"
+                                >
+                                    <TabsTrigger
+                                        className="h-full rounded-sm text-sm font-semibold text-muted-foreground data-[state=active]:bg-card data-[state=active]:text-primary-text data-[state=active]:shadow-glow-sm"
+                                        value="lista"
+                                    >
+                                        Lista
+                                    </TabsTrigger>
+                                    <TabsTrigger
+                                        className="h-full rounded-sm text-sm font-semibold text-muted-foreground data-[state=active]:bg-card data-[state=active]:text-primary-text data-[state=active]:shadow-glow-sm"
+                                        value="linea"
+                                    >
+                                        Línea de tiempo
+                                    </TabsTrigger>
+                                </TabsList>
+                                <TabsContent className="mt-4 space-y-4" value="lista">
+                                    {buckets.map((bucket) => (
+                                        <HourBucket
+                                            bucket={bucket}
+                                            key={bucket.hour === null ? "unscheduled" : bucket.hour}
+                                        />
+                                    ))}
+                                </TabsContent>
+                                <TabsContent className="mt-4" value="linea">
+                                    <TaskTimeline tasks={data?.tasks ?? []} />
+                                </TabsContent>
+                            </Tabs>
+                        ) : null}
+                    </SystemWindow>
+                )}
             </main>
         </AppShell>
     );
@@ -79,24 +138,26 @@ function HourBucket({ bucket }: { bucket: HourBucketData }) {
     const currentHour = new Date().getHours();
     const isCurrentHour = bucket.hour === currentHour;
     const allComplete = sortedTasks.every((task) => task.status_level === "completed");
+    const ExpandIcon = isExpanded ? ChevronUp : ChevronDown;
 
     return (
-        <article className="grid grid-cols-[4rem_1fr] gap-4 md:grid-cols-[5rem_1fr]">
+        <article className="grid gap-2 sm:grid-cols-[5rem_1fr] sm:gap-4">
             <button
+                aria-expanded={isExpanded}
+                aria-label={`${isExpanded ? "Contraer" : "Expandir"} misiones de ${bucket.label}`}
                 className={cn(
-                    "flex min-h-20 flex-col items-center justify-center rounded-xl border border-outline-variant/10 bg-surface-container-low p-2 transition-all duration-300 hover:-translate-y-1 active:scale-95",
-                    isCurrentHour ? "text-primary ring-1 ring-primary/30" : "text-on-surface-variant",
+                    "flex min-h-11 items-center justify-between gap-2 rounded-sm border bg-card px-3 transition-colors duration-150 hover:bg-secondary sm:min-h-20 sm:flex-col sm:justify-center sm:p-2",
+                    isCurrentHour
+                        ? "border-primary text-primary-text shadow-glow-sm"
+                        : "border-primary/25 text-muted-foreground",
                 )}
                 onClick={() => setIsExpanded((current) => !current)}
                 type="button"
             >
-                <span className="font-display text-lg font-bold tabular-nums">{bucket.label}</span>
-                <MaterialIcon
-                    name={isExpanded ? "expand_less" : "expand_more"}
-                    className="mt-1 text-lg"
-                />
+                <span className="text-sm font-bold tabular-nums">{bucket.label}</span>
+                <ExpandIcon aria-hidden className="size-4 sm:mt-1" />
             </button>
-            <div className="space-y-3">
+            <div className="min-w-0 space-y-3">
                 {!isExpanded && allComplete ? <CompletedHourCard /> : null}
                 {!isExpanded && !allComplete && visibleTasks[0] ? (
                     <TaskCard task={visibleTasks[0]} />
@@ -106,7 +167,7 @@ function HourBucket({ bucket }: { bucket: HourBucketData }) {
                     : null}
                 {isExpanded && sortedTasks.length > 5 ? (
                     <button
-                        className="rounded-full border border-outline-variant/15 bg-surface-container-highest px-4 py-2 text-sm font-bold text-primary transition-all duration-300 hover:-translate-y-1 active:scale-95"
+                        className="flex h-11 items-center rounded-sm border border-primary/40 px-4 text-sm font-semibold text-primary-text transition-colors duration-150 hover:bg-secondary"
                         onClick={() => setShowAllModal(true)}
                         type="button"
                     >
@@ -114,37 +175,64 @@ function HourBucket({ bucket }: { bucket: HourBucketData }) {
                     </button>
                 ) : null}
             </div>
-            {showAllModal ? (
-                <TaskListModal
-                    label={bucket.label}
-                    onClose={() => setShowAllModal(false)}
-                    tasks={sortedTasks}
-                />
-            ) : null}
+            <Dialog onOpenChange={setShowAllModal} open={showAllModal}>
+                <DialogContent className="hud-corners max-h-[80vh] gap-0 overflow-y-auto rounded-sm border-primary/50 bg-card p-0 shadow-glow-md">
+                    <DialogHeader className="border-b border-primary/30 bg-secondary/60 px-4 py-3 text-left">
+                        <DialogTitle className="text-glow font-display text-sm font-bold uppercase tracking-[0.18em] text-primary-text">
+                            <span aria-hidden>[ </span>
+                            Misiones de {bucket.label}
+                            <span aria-hidden> ]</span>
+                        </DialogTitle>
+                        <DialogDescription>
+                            {sortedTasks.length} misiones en esta hora
+                        </DialogDescription>
+                    </DialogHeader>
+                    <div className="space-y-3 p-4">
+                        {sortedTasks.map((task) => (
+                            <TaskCard key={task.id} task={task} />
+                        ))}
+                    </div>
+                </DialogContent>
+            </Dialog>
         </article>
     );
 }
+
+const statusLabels: Partial<Record<TaskFeedItem["status_level"], string>> = {
+    completed: "Completada",
+    failed: "Fallida",
+    skipped: "Omitida",
+};
+
+const priorityLabels: Record<TaskFeedItem["priority_level"], string> = {
+    urgent: "urgente",
+    high: "alta",
+    medium: "media",
+    low: "baja",
+};
 
 function TaskCard({ task }: { task: TaskFeedItem }) {
     const router = useRouter();
     const completeTaskMutation = useMutation(useCompleteTask());
     const incrementCountMutation = useMutation(useIncrementTaskCount());
     const isCompleted = task.status_level === "completed";
+    const isProblem = task.status_level === "failed" || task.status_level === "skipped";
     const isCompletable = task.status_level === "pending" || task.status_level === "in_progress";
     const isCounter = isCounterTask(task);
     const targetCount = task.target_count ?? null;
     const currentCount = task.current_count ?? 0;
     const counterReached =
         isCounter && targetCount !== null && currentCount >= targetCount;
+    const statusLabel = statusLabels[task.status_level];
 
     const completeTask = () => {
         completeTaskMutation.mutate(
             { taskId: task.id },
             {
                 onError: (mutationError) => {
-                    toast.error(mutationError.message || "No se pudo completar la tarea");
+                    toast.error(mutationError.message || "No se pudo completar la misión.");
                 },
-                onSuccess: () => toast.success("Tarea completada"),
+                onSuccess: () => toast.success("Misión completada."),
             },
         );
     };
@@ -162,12 +250,12 @@ function TaskCard({ task }: { task: TaskFeedItem }) {
             {
                 onError: (mutationError) => {
                     toast.error(
-                        mutationError.message || "No se pudo registrar la unidad",
+                        mutationError.message || "No se pudo registrar el avance.",
                     );
                 },
                 onSuccess: () => {
                     if (nextCount >= targetCount) {
-                        toast.success("Contador completo");
+                        toast.success("Objetivo cumplido.");
                     }
                 },
             },
@@ -181,97 +269,108 @@ function TaskCard({ task }: { task: TaskFeedItem }) {
     return (
         <article
             className={cn(
-                "group relative overflow-hidden rounded-xl border border-outline-variant/10 bg-surface-container-low p-4 pl-5 transition-all duration-300 hover:-translate-y-1 active:scale-[0.99]",
-                task.is_required && "ring-1 ring-primary/30 shadow-[0_0_24px_rgba(175,162,255,0.12)]",
-                isCompleted && "opacity-70",
+                "relative overflow-hidden rounded-sm border bg-card p-4 pl-5",
+                isProblem
+                    ? "border-destructive/50"
+                    : task.is_required && !isCompleted
+                      ? "border-primary/60 shadow-glow-sm"
+                      : "border-primary/25",
             )}
         >
-            <div className={cn("absolute left-0 top-0 h-full w-1", priorityBar(task.priority_level))} />
-            <div className="flex items-center justify-between gap-4">
+            <div aria-hidden className={cn("absolute left-0 top-0 h-full w-1", priorityBar(task.priority_level))} />
+            <div className="flex items-center justify-between gap-3">
                 <button
-                    className="min-w-0 flex-1 rounded-md text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+                    className="min-w-0 flex-1 rounded-sm text-left"
                     onClick={() => void router.navigate({ to: "/tasks/$id", params: { id: task.id } })}
                     type="button"
                 >
                     <div className="flex flex-wrap items-center gap-2">
-                        <h3 className="truncate font-headline text-base font-medium text-on-surface">
+                        <h3
+                            className={cn(
+                                "line-clamp-2 text-base font-semibold text-foreground",
+                                isCompleted && "text-muted-foreground line-through",
+                            )}
+                        >
                             {task.title}
                         </h3>
+                        <span className="sr-only">Prioridad {priorityLabels[task.priority_level]}.</span>
                         {task.is_required ? (
-                            <span className="inline-flex items-center gap-1 rounded-full border border-primary/20 bg-primary/10 px-2 py-0.5 font-label text-[10px] font-bold uppercase tracking-widest text-primary">
-                                <MaterialIcon name="priority_high" className="text-xs" />
-                                Vital
+                            <span className="rounded-sm border border-primary/40 px-1.5 py-0.5 text-[0.6875rem] font-bold uppercase tracking-[0.14em] text-primary-text">
+                                Obligatoria
+                            </span>
+                        ) : null}
+                        {task.is_required && isProblem ? (
+                            <span className="rounded-sm bg-destructive px-1.5 py-0.5 text-[0.6875rem] font-bold uppercase tracking-[0.14em] text-destructive-foreground">
+                                Penalización
                             </span>
                         ) : null}
                         {isCounter ? (
-                            <span className="inline-flex items-center gap-1 rounded-full border border-tertiary/20 bg-tertiary/10 px-2 py-0.5 font-label text-[10px] font-bold uppercase tracking-widest text-tertiary">
-                                <MaterialIcon name="repeat" className="text-xs" />
-                                {currentCount}/{targetCount}
+                            <span className="inline-flex items-center gap-1 rounded-sm border border-primary/25 px-1.5 py-0.5 text-xs font-semibold tabular-nums text-muted-foreground">
+                                <Repeat aria-hidden className="size-3" />
+                                [{currentCount}/{targetCount}]
                             </span>
                         ) : null}
                     </div>
-                    <p className="mt-1 font-label text-xs font-bold uppercase tracking-widest text-on-surface-variant">
-                        {task.schedule_start_time ?? "Sin horario"}
+                    <p className="mt-1 flex flex-wrap items-center gap-x-3 text-sm tabular-nums text-muted-foreground">
+                        <span>{task.schedule_start_time ?? "Sin horario"}</span>
+                        {statusLabel ? (
+                            <span
+                                className={cn(
+                                    "inline-flex items-center gap-1 text-xs font-bold uppercase tracking-[0.14em]",
+                                    isCompleted ? "text-success" : "text-destructive",
+                                )}
+                            >
+                                {isCompleted ? (
+                                    <CheckCheck aria-hidden className="size-3.5" />
+                                ) : (
+                                    <TriangleAlert aria-hidden className="size-3.5" />
+                                )}
+                                {statusLabel}
+                            </span>
+                        ) : null}
                     </p>
                 </button>
                 <div className="flex shrink-0 items-center gap-2">
                     {isCounter ? (
                         <button
-                            aria-label={
-                                counterReached
-                                    ? "Contador completo"
-                                    : "Sumar una unidad al contador"
-                            }
+                            aria-label={counterReached ? "Objetivo cumplido" : "Sumar una unidad al objetivo"}
                             className={cn(
-                                "flex h-11 min-w-[3rem] items-center justify-center gap-1 rounded-full border border-outline-variant/15 px-3 font-label text-xs font-extrabold uppercase tracking-widest transition-all duration-300 active:scale-95 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-60",
+                                "flex h-11 min-w-12 items-center justify-center gap-1 rounded-sm border px-3 text-sm font-bold transition-colors duration-150 disabled:cursor-not-allowed disabled:opacity-60",
                                 counterReached
-                                    ? "bg-tertiary/10 text-tertiary"
-                                    : "bg-surface-container-highest text-on-surface hover:text-primary",
+                                    ? "border-success/60 text-success"
+                                    : "border-primary/40 text-primary-text hover:bg-secondary",
                             )}
                             disabled={incrementDisabled}
                             onClick={incrementCounter}
                             type="button"
                         >
-                            <MaterialIcon
-                                filled
-                                name={
-                                    counterMutationPending
-                                        ? "progress_activity"
-                                        : counterReached
-                                          ? "check_circle"
-                                          : "add"
-                                }
-                                className={cn(
-                                    "text-base",
-                                    counterMutationPending && "animate-spin",
-                                )}
-                            />
-                            <span aria-hidden="true">+1</span>
+                            {counterMutationPending ? (
+                                <Loader2 aria-hidden className="size-4 animate-spin" />
+                            ) : counterReached ? (
+                                <CircleCheck aria-hidden className="size-4" />
+                            ) : (
+                                <Plus aria-hidden className="size-4" />
+                            )}
+                            <span aria-hidden="true">1</span>
                         </button>
                     ) : null}
                     <button
-                        aria-label={isCompleted ? "Tarea completada" : "Completar tarea"}
+                        aria-label={isCompleted ? "Misión completada" : "Completar misión"}
                         className={cn(
-                            "flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-outline-variant/15 transition-all duration-300 active:scale-95 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary",
+                            "flex size-11 shrink-0 items-center justify-center rounded-sm border transition-colors duration-150 disabled:cursor-not-allowed",
                             isCompleted
-                                ? "bg-tertiary/10 text-tertiary"
-                                : "bg-surface-container-highest text-on-surface-variant hover:text-tertiary",
+                                ? "border-success bg-success text-success-foreground"
+                                : "border-primary/50 text-primary-text hover:bg-secondary disabled:opacity-60",
                         )}
                         disabled={!isCompletable || completeTaskMutation.isPending}
                         onClick={completeTask}
                         type="button"
                     >
-                        <MaterialIcon
-                            filled={isCompleted}
-                            name={
-                                completeTaskMutation.isPending
-                                    ? "progress_activity"
-                                    : isCompleted
-                                      ? "check_circle"
-                                      : "radio_button_unchecked"
-                            }
-                            className={cn(completeTaskMutation.isPending && "animate-spin")}
-                        />
+                        {completeTaskMutation.isPending ? (
+                            <Loader2 aria-hidden className="size-5 animate-spin" />
+                        ) : (
+                            <Check aria-hidden className={cn("size-5", !isCompleted && "opacity-40")} />
+                        )}
                     </button>
                 </div>
             </div>
@@ -292,47 +391,12 @@ function TaskCard({ task }: { task: TaskFeedItem }) {
     );
 }
 
-function TaskListModal({
-    label,
-    onClose,
-    tasks,
-}: {
-    label: string;
-    onClose: () => void;
-    tasks: TaskFeedItem[];
-}) {
-    return (
-        <div className="fixed inset-0 z-[70] flex items-end justify-center bg-surface-container-lowest/70 px-4 pb-6 backdrop-blur-sm md:items-center">
-            <section className="max-h-[80vh] w-full max-w-lg overflow-y-auto rounded-xl border border-outline-variant/15 bg-surface-container-low p-5 shadow-[0_20px_60px_rgba(0,0,0,0.4)]">
-                <div className="mb-4 flex items-center justify-between">
-                    <h3 className="font-headline text-lg font-bold text-on-surface">
-                        Tareas de {label}
-                    </h3>
-                    <button
-                        aria-label="Cerrar modal"
-                        className="rounded-full p-2 text-on-surface-variant transition-all duration-300 hover:bg-surface-container-highest hover:text-primary active:scale-95"
-                        onClick={onClose}
-                        type="button"
-                    >
-                        <MaterialIcon name="close" />
-                    </button>
-                </div>
-                <div className="space-y-3">
-                    {tasks.map((task) => (
-                        <TaskCard key={task.id} task={task} />
-                    ))}
-                </div>
-            </section>
-        </div>
-    );
-}
-
 function CompletedHourCard() {
     return (
-        <div className="flex min-h-20 items-center gap-3 rounded-xl border border-tertiary/15 bg-tertiary/5 p-4 text-tertiary opacity-80">
-            <MaterialIcon name="check_circle" filled />
-            <span className="font-label text-xs font-bold uppercase tracking-widest">
-                Hora completa
+        <div className="flex min-h-20 items-center gap-3 rounded-sm border border-success/40 bg-success/5 p-4 text-success">
+            <CircleCheck aria-hidden className="size-5" />
+            <span className="text-xs font-bold uppercase tracking-[0.18em]">
+                Hora completada
             </span>
         </div>
     );
@@ -340,57 +404,35 @@ function CompletedHourCard() {
 
 function TasksLoadingState() {
     return (
-        <section className="space-y-4">
+        <div aria-label="Cargando datos del Sistema" className="space-y-4" role="status">
             {Array.from({ length: 3 }, (_, index) => (
-                <div className="grid grid-cols-[4rem_1fr] gap-4" key={index}>
-                    <div className="h-20 animate-pulse rounded-xl bg-surface-container-highest/60" />
-                    <div className="h-20 animate-pulse rounded-xl bg-surface-container-low" />
+                <div className="grid gap-2 sm:grid-cols-[5rem_1fr] sm:gap-4" key={index}>
+                    <div className="h-11 animate-pulse rounded-sm bg-muted sm:h-20" />
+                    <div className="h-20 animate-pulse rounded-sm bg-muted" />
                 </div>
             ))}
-        </section>
-    );
-}
-
-function TasksErrorState({ error, onRetry }: { error: Error | null; onRetry: () => void }) {
-    return (
-        <section className="rounded-xl border border-error-dim/30 bg-error-container/10 p-6 text-error">
-            <div className="flex items-center gap-2">
-                <MaterialIcon name="error_outline" />
-                <p>{error?.message || "No se pudieron cargar las tareas"}</p>
-            </div>
-            <button
-                className="mt-4 rounded-full bg-surface-container-highest px-4 py-2 text-sm font-bold text-on-surface transition-all duration-300 hover:-translate-y-1 active:scale-95"
-                onClick={onRetry}
-                type="button"
-            >
-                Reintentar
-            </button>
-        </section>
+        </div>
     );
 }
 
 function TasksEmptyState() {
     return (
-        <section
-            aria-live="polite"
-            className="rounded-xl border border-outline-variant/15 bg-surface-container-low p-8 text-center"
-        >
-            <div className="mx-auto mb-4 flex h-20 w-20 items-center justify-center rounded-full bg-tertiary/10 text-tertiary shadow-[0_0_30px_rgba(129,236,255,0.18)]">
-                <MaterialIcon name="event_available" className="text-5xl" />
-            </div>
-            <h3 className="font-headline text-xl font-bold text-on-surface">
-                No tenés tareas para hoy
-            </h3>
-            <p className="mx-auto mt-2 max-w-sm text-sm text-on-surface-variant">
-                Creá una rutina (por ejemplo, “Tomar agua: 8 botellas”) y se generará automáticamente cuando aplique su horario.
+        <div aria-live="polite" className="py-6 text-center">
+            <p className="text-lg font-semibold text-foreground">
+                No hay misiones para hoy, Jugador.
+            </p>
+            <p className="mx-auto mt-2 max-w-sm text-sm text-muted-foreground">
+                Crea una misión (por ejemplo, “Tomar agua: 8 vasos”) y el Sistema la asignará
+                cuando aplique su horario.
             </p>
             <Link
-                className="mt-5 inline-flex rounded-full bg-gradient-to-r from-primary to-primary-dim px-5 py-3 font-label text-xs font-extrabold uppercase tracking-widest text-on-primary shadow-[0_15px_40px_rgba(175,162,255,0.28)] transition-all duration-300 hover:-translate-y-1 active:scale-95 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+                className="mt-5 inline-flex h-11 items-center gap-2 rounded-sm bg-primary px-5 text-sm font-semibold text-primary-foreground shadow-glow-sm transition-transform duration-150 active:scale-[0.98]"
                 to="/tasks/new"
             >
-                Crear rutina
+                <Plus aria-hidden className="size-4" />
+                Nueva misión
             </Link>
-        </section>
+        </div>
     );
 }
 
@@ -429,21 +471,27 @@ function nextPendingTask(tasks: TaskFeedItem[]) {
 function priorityBar(priority: TaskFeedItem["priority_level"]) {
     switch (priority) {
         case "urgent":
-            return "bg-error";
+            return "bg-destructive";
         case "high":
-            return "bg-primary";
+            return "bg-warning";
         case "medium":
-            return "bg-tertiary";
+            return "bg-primary";
         case "low":
         default:
-            return "bg-on-surface-variant";
+            return "bg-muted-foreground/40";
     }
 }
 
 function formatHour(hour: number) {
     const date = new Date();
     date.setHours(hour, 0, 0, 0);
-    return date
-        .toLocaleTimeString("en-US", { hour: "numeric", hour12: true })
-        .replace(":00", "");
+    return date.toLocaleTimeString("es-MX", { hour: "numeric", hour12: true });
+}
+
+function formatToday() {
+    return new Date().toLocaleDateString("es-MX", {
+        day: "numeric",
+        month: "long",
+        weekday: "long",
+    });
 }

@@ -2,7 +2,7 @@
 
 Branch: `feat/redesign`
 Started: 2026-10-30
-Status: Phases 1–2 complete; next is phase 3 (Today / Misiones)
+Status: Phases 1–3 complete; next is phase 4 (task flows)
 
 This document is the source of truth for the redesign. It records the design
 decisions, the reasons behind them, and the order of work. Update the progress
@@ -542,10 +542,25 @@ commit.
       `components/layout/{navigation.ts,BottomNav,SideNav,ThemeToggle,ProfileLink}.tsx`.
       Glow utilities resolve `--glow` on the element, so a window or toast
       re-tints its glow by overriding `--glow` (alert = destructive).
-- [ ] **Phase 3 – Today.** `/tasks`, `TaskCard`, `DayProgress`,
+- [x] **Phase 3 – Today.** `/tasks`, `TaskCard`, `DayProgress`,
       `CounterTaskProgress`, `DayNavHeader`, `scheduleList`. Lista /
       Línea de tiempo toggle with `?vista=`, `TimelineDashboard` restyled
       and embedded, `/dashboard/` redirect, `/dashboard` links updated.
+      Done: timeline moved to `components/tasks/TaskTimeline.tsx` (takes
+      `tasks` as a prop; parent owns loading/error/empty). Toggle sits in
+      the window body under the progress (the title bar is too narrow on
+      phones for both). `/tasks?vista=linea` is the only accepted value;
+      no param = Lista. Hour buckets stack above their cards on phones,
+      side column from `sm`. "Ver todas" uses shadcn `Dialog` (focus
+      trap, Escape) instead of a custom overlay. `DayProgress` renders
+      nothing when there are no tasks (the window shows the empty state)
+      and fires the "Misión diaria completada" toast only on the
+      transition to 100%, not on load. Deleted dead
+      `components/tasks/{taskCard,scheduleList}.tsx` and
+      `pages/TimelineDashboard.tsx`.
+      Fixed: timeline marked failed/skipped tasks as "en curso"; they now
+      show as Fallida/Omitida and never become the active task.
+      Unscheduled tasks show "Sin horario" instead of the creation time.
 - [ ] **Phase 4 – Task flows.** `/tasks/new` (`TaskNewPage`, `createTask`),
       `/tasks/$id` (`TaskDetailPage`).
 - [ ] **Phase 5 – Agenda and notes.** `/agenda`, `DayCalendar`,
@@ -652,6 +667,8 @@ product name is Cosmica Tasktracker.
 | 2026-10-30 | Product name: Cosmica Tasktracker (frontend, PWA manifest, push title, README) | User decision; ends the Routine Ritual / Cosmica split |
 | 2026-10-30 | Live-changing numbers use Exo 2 `tabular-nums`, not Orbitron | Orbitron has no tabular figures; changing counters would jitter |
 | 2026-10-30 | No scanlines | Noise behind text; grid is enough texture |
+| 2026-10-30 | Lista / Línea de tiempo toggle in the window body, not the title bar | Title bar cannot fit title and two tabs at 375 px |
+| 2026-10-30 | Priority shown as left bar color plus screen-reader text | Color alone failed the "not by color only" rule |
 | 2026-10-30 | Desktop sidebar is a plain `<aside>`, not shadcn `Sidebar` | Provider, collapse, cookie and shortcut add weight with no use here |
 | 2026-10-30 | No `SystemMessage` wrapper; style `Toaster` globally, prefix by toast type, top-center | All existing toast calls get the look with zero call-site changes; top-center avoids bottom nav and FAB |
 | 2026-10-30 | Glow shadows reference `--glow` inside the utility, alphas per theme | Lets alert/success windows and toasts re-tint glow with one variable |

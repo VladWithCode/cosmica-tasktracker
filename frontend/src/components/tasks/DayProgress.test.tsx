@@ -26,7 +26,7 @@ function makeClient(progress: DayProgressData | null) {
 }
 
 describe("<DayProgress />", () => {
-    it("shows the empty state when total is 0", () => {
+    it("renders nothing when total is 0", () => {
         const client = makeClient({
             date: "2026-05-05",
             total: 0,
@@ -38,9 +38,9 @@ describe("<DayProgress />", () => {
             percentage: 0,
         });
 
-        render(<DayProgress />, { wrapper: withQueryClient(client) });
+        const { container } = render(<DayProgress />, { wrapper: withQueryClient(client) });
 
-        expect(screen.getByText(/Sin tareas para hoy/i)).toBeTruthy();
+        expect(container.firstChild).toBeNull();
     });
 
     it("shows X/Y completed and percentage when data is present", () => {
