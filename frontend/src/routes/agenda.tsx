@@ -48,7 +48,7 @@ export const Route = createFileRoute("/agenda")({
 
 function AgendaRoute() {
     return (
-        <AppShell title="Agenda" topBarAlign="center">
+        <AppShell title="Itinerario">
             <AgendaPage />
         </AppShell>
     );

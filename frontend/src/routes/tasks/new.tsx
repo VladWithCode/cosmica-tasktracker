@@ -8,7 +8,7 @@ export const Route = createFileRoute("/tasks/new")({
 
 function RouteComponent() {
     return (
-        <AppShell showBackButton title="Nueva rutina" topBarAlign="center">
+        <AppShell showBackButton title="Nueva misión">
             <TaskNewPage />
         </AppShell>
     );

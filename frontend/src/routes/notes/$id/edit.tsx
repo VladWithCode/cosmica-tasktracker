@@ -13,7 +13,7 @@ export const Route = createFileRoute("/notes/$id/edit")({
 
 function NoteEditRoute() {
     return (
-        <AppShell showBackButton title="Editar nota" topBarAlign="center">
+        <AppShell showBackButton title="Editar entrada">
             <NoteEditPage />
         </AppShell>
     );

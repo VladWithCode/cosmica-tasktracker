@@ -27,7 +27,7 @@ export const Route = createFileRoute("/notes/history")({
 
 function NotesHistoryRoute() {
     return (
-        <AppShell showBackButton title="Historial de notas" topBarAlign="center">
+        <AppShell showBackButton title="Archivo de bitácora">
             <NotesHistoryPage />
         </AppShell>
     );

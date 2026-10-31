@@ -39,7 +39,7 @@ function RouteComponent() {
     });
 
     return (
-        <AppShell title="Hoy">
+        <AppShell title="Misiones">
             <main className="relative mx-auto min-h-full max-w-4xl px-6 pb-36 pt-8">
                 <div className="pointer-events-none absolute left-1/2 top-16 h-80 w-80 -translate-x-1/2 rounded-full bg-primary/5 blur-[120px]" />
                 <section className="relative mb-8">

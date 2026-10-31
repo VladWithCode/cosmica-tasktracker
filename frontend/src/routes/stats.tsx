@@ -15,7 +15,7 @@ export const Route = createFileRoute("/stats")({
 
 function RouteComponent() {
     return (
-        <AppShell topBarAlign="center">
+        <AppShell title="Estado">
             <WeeklyStatsPage />
         </AppShell>
     );

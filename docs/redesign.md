@@ -2,7 +2,7 @@
 
 Branch: `feat/redesign`
 Started: 2026-10-30
-Status: Phase 1 complete; next is phase 2 (system components + shell)
+Status: Phases 1–2 complete; next is phase 3 (Today / Misiones)
 
 This document is the source of truth for the redesign. It records the design
 decisions, the reasons behind them, and the order of work. Update the progress
@@ -254,7 +254,8 @@ Skill pairing **Orbitron + Exo 2** (futuristic display + readable body).
 - **lucide-react only.** Replace `MaterialIcon` usages, then delete
   `components/ui/MaterialIcon.tsx`, the `.material-symbols-outlined` CSS and
   the Material Symbols font link.
-- Thin stroke to match 1 px lines: `strokeWidth={1.75}`. Sizes: 16 px inline,
+- Thin stroke to match 1 px lines: stroke width 1.75, set once globally with
+  a `.lucide` rule in `styles.css` (no per-icon prop). Sizes: 16 px inline,
   20 px in buttons and nav, 24 px in window title badges and empty states.
 - Decorative icons get `aria-hidden`; icon-only buttons keep their Spanish
   `aria-label`.
@@ -322,7 +323,9 @@ semanales").
   line in `--primary` at 30%.
 - **Desktop (md+):** left sidebar as a tall system window with the same 5
   items, app name in Orbitron at top, profile and theme toggle at the bottom.
-  Reuse `components/ui/sidebar.tsx`.
+  Plain `<aside>` (`components/layout/SideNav.tsx`), not shadcn
+  `components/ui/sidebar.tsx`: no collapse, cookie state or shortcut is
+  needed, and mobile uses the bottom nav instead of a sheet.
 - **Top bar:** page title in Orbitron, back button when `showBackButton`,
   profile and theme toggle on mobile only.
 - **FAB:** create-only: "Nueva misión" (`/tasks/new`) and "Nueva entrada"
@@ -355,8 +358,12 @@ New presentational components in `frontend/src/components/system/`:
 - **`QuestProgress`**: label, `[3/5]` counter in Orbitron with
   `tabular-nums`, and a bar (`--muted` track, primary→cyan fill). Wraps a
   native `<progress>` or `role="progressbar"` with `aria-valuenow`.
-- **`SystemMessage`**: themed `sonner` toast: `[ AVISO ]` title line plus
-  message. Variants info / success / alert.
+- **System messages** (no wrapper component): the shared `Toaster`
+  (`components/ui/sonner.tsx`) is styled as a system window and adds the
+  `[ AVISO ]` / `[ ALERTA ]` line from the toast type with CSS, so every
+  existing `toast.*()` call gets the look without changes. Placed
+  top-center below the top bar so it never covers the bottom nav or FAB.
+  Error/warning toasts tint frame, glow and icon.
 
 Restyled existing components:
 
@@ -525,10 +532,16 @@ commit.
       Fonts are self-hosted latin-subset variable woff2 files
       (`Orbitron-latin-var.woff2`, `Exo2-latin-var.woff2`), preloaded in
       `index.html`. Material Symbols link stays until phase 7.
-- [ ] **Phase 2 – System components + shell.** `SystemWindow`,
+- [x] **Phase 2 – System components + shell.** `SystemWindow`,
       `QuestProgress`, `SystemMessage` (sonner theme). Bottom nav (mobile),
       sidebar (desktop), new `TopAppBar`, create-only FAB, `AppShell` with
       `bg-hud-grid`. Migrate `components/layout/*` to lucide.
+      Done: also set top-bar titles in every route to the glossary, removed
+      the `topBarAlign` prop, deleted unused `components/Header.tsx`.
+      Files: `components/system/{SystemWindow,QuestProgress}.tsx`,
+      `components/layout/{navigation.ts,BottomNav,SideNav,ThemeToggle,ProfileLink}.tsx`.
+      Glow utilities resolve `--glow` on the element, so a window or toast
+      re-tints its glow by overriding `--glow` (alert = destructive).
 - [ ] **Phase 3 – Today.** `/tasks`, `TaskCard`, `DayProgress`,
       `CounterTaskProgress`, `DayNavHeader`, `scheduleList`. Lista /
       Línea de tiempo toggle with `?vista=`, `TimelineDashboard` restyled
@@ -544,6 +557,8 @@ commit.
       `NotificationInbox`), `/shared/$userId`, `/login`, `/register`.
 - [ ] **Phase 7 – Cleanup.** Remove MD3 tokens, `MaterialIcon`, Material
       Symbols CSS and font link, old `bg-dots`/`timeline-progress` CSS.
+      Remove unused `components/ui/sidebar.tsx`, `hooks/use-mobile.ts` and
+      the `next-themes` dependency (no longer imported).
       Grep check: no `MaterialIcon`, no `--t-`, no `rgba(` in `.tsx`.
 - [ ] **Phase 8 – Audit.** Run the pre-delivery checklist (section 7) on
       every screen, both themes. Fix findings. Open PR.
@@ -637,4 +652,7 @@ product name is Cosmica Tasktracker.
 | 2026-10-30 | Product name: Cosmica Tasktracker (frontend, PWA manifest, push title, README) | User decision; ends the Routine Ritual / Cosmica split |
 | 2026-10-30 | Live-changing numbers use Exo 2 `tabular-nums`, not Orbitron | Orbitron has no tabular figures; changing counters would jitter |
 | 2026-10-30 | No scanlines | Noise behind text; grid is enough texture |
+| 2026-10-30 | Desktop sidebar is a plain `<aside>`, not shadcn `Sidebar` | Provider, collapse, cookie and shortcut add weight with no use here |
+| 2026-10-30 | No `SystemMessage` wrapper; style `Toaster` globally, prefix by toast type, top-center | All existing toast calls get the look with zero call-site changes; top-center avoids bottom nav and FAB |
+| 2026-10-30 | Glow shadows reference `--glow` inside the utility, alphas per theme | Lets alert/success windows and toasts re-tint glow with one variable |
 | 2026-10-30 | `surface-container-lowest` aliases to `card`, not `background` | Old light value was white; keeps inputs and wells on white in the primary theme |

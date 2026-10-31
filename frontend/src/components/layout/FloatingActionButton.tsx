@@ -1,23 +1,18 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useNavigate, useRouterState } from "@tanstack/react-router";
+import { NotebookPen, Plus, Swords, type LucideIcon } from "lucide-react";
 import { QuickNoteDialog } from "@/components/notes/QuickNoteDialog";
-import { MaterialIcon } from "@/components/ui/MaterialIcon";
 import { todayDateString } from "@/lib/date";
 import { cn } from "@/lib/utils";
 
 type MenuItem = {
-    icon: string;
+    icon: LucideIcon;
     label: string;
 } & ({ to: string } | { action: "new-note" });
 
 const menuItems: MenuItem[] = [
-    { icon: "sticky_note_2", label: "Nueva nota", action: "new-note" },
-    { icon: "edit_note", label: "Nueva rutina", to: "/tasks/new" },
-    { icon: "description", label: "Ver Notas", to: "/notes" },
-    { icon: "today", label: "Hoy", to: "/tasks" },
-    { icon: "calendar_view_day", label: "Agenda", to: "/agenda" },
-    { icon: "insights", label: "Estadísticas", to: "/stats" },
-    { icon: "calendar_month", label: "Mis rutinas", to: "/schedules" },
+    { icon: NotebookPen, label: "Nueva entrada", action: "new-note" },
+    { icon: Swords, label: "Nueva misión", to: "/tasks/new" },
 ];
 
 export function FloatingActionButton() {
@@ -97,10 +92,14 @@ export function FloatingActionButton() {
                 />
             ) : null}
 
-            <div ref={containerRef} className="fixed bottom-24 right-6 z-40 md:bottom-10 md:right-10">
+            <div
+                ref={containerRef}
+                className="fixed bottom-[calc(5rem+env(safe-area-inset-bottom))] right-4 z-40 md:bottom-8 md:right-8"
+            >
                 {/* Menu items */}
                 <nav
-                    aria-label="Menú de acciones"
+                    aria-label="Crear"
+                    inert={!isOpen}
                     className={cn(
                         "absolute bottom-16 right-0 flex flex-col-reverse gap-2 transition-all duration-200",
                         isOpen
@@ -111,19 +110,15 @@ export function FloatingActionButton() {
                     {menuItems.map((item, i) => (
                         <button
                             key={item.label}
-                            aria-label={item.label}
-                            className="flex items-center gap-3 whitespace-nowrap rounded-full border border-outline-variant/30 bg-surface-container px-4 py-2.5 shadow-lg transition-all duration-200 hover:bg-surface-container-highest"
+                            className="flex min-h-11 items-center gap-3 whitespace-nowrap rounded-sm border border-primary/40 bg-card px-4 py-2.5 shadow-glow-sm transition-colors duration-150 hover:bg-secondary"
                             onClick={() => handleItemClick(item)}
                             style={{
                                 transitionDelay: isOpen ? `${i * 40}ms` : "0ms",
                             }}
                             type="button"
                         >
-                            <MaterialIcon
-                                className="text-xl text-primary"
-                                name={item.icon}
-                            />
-                            <span className="font-label text-sm font-bold text-on-surface">
+                            <item.icon aria-hidden className="size-5 text-primary-text" />
+                            <span className="text-sm font-semibold text-foreground">
                                 {item.label}
                             </span>
                         </button>
@@ -133,17 +128,17 @@ export function FloatingActionButton() {
                 {/* FAB toggle */}
                 <button
                     aria-expanded={isOpen}
-                    aria-label={isOpen ? "Cerrar menú" : "Abrir menú"}
-                    className="flex h-14 w-14 items-center justify-center rounded-full border border-primary-container/50 bg-gradient-to-br from-primary to-primary-dim text-on-primary shadow-[0_15px_40px_rgba(175,162,255,0.35)] transition-all duration-300 hover:scale-105 active:scale-95"
+                    aria-label={isOpen ? "Cerrar menú de creación" : "Crear"}
+                    className="hud-corners flex size-14 items-center justify-center rounded-sm border border-primary bg-primary text-primary-foreground shadow-glow-md transition-transform duration-150 active:scale-[0.98] [--hud-corner:var(--primary-foreground)]"
                     onClick={toggle}
                     type="button"
                 >
-                    <MaterialIcon
+                    <Plus
+                        aria-hidden
                         className={cn(
-                            "text-3xl transition-transform duration-300",
+                            "size-7 transition-transform duration-200",
                             isOpen && "rotate-45",
                         )}
-                        name="add"
                     />
                 </button>
             </div>

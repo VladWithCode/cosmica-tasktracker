@@ -21,7 +21,7 @@ const dateFormatter = new Intl.DateTimeFormat("es-MX", {
 
 function NotesIndexRoute() {
     return (
-        <AppShell title="Notas" topBarAlign="center">
+        <AppShell title="Bitácora">
             <NotesIndexPage />
         </AppShell>
     );

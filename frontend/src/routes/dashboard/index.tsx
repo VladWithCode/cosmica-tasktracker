@@ -8,7 +8,7 @@ export const Route = createFileRoute("/dashboard/")({
 
 function RouteComponent() {
     return (
-        <AppShell>
+        <AppShell title="Línea de tiempo">
             <TimelineDashboard />
         </AppShell>
     );

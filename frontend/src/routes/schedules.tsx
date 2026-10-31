@@ -26,7 +26,7 @@ export const Route = createFileRoute("/schedules")({
 
 function SchedulesRoute() {
     return (
-        <AppShell title="Rutinas" topBarAlign="center">
+        <AppShell title="Habilidades">
             <SchedulesPage />
         </AppShell>
     );

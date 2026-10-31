@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { MaterialIcon } from "@/components/ui/MaterialIcon";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 import { formatDayLong, formatDayShort } from "@/lib/date";
 
 /**
@@ -8,10 +8,10 @@ import { formatDayLong, formatDayShort } from "@/lib/date";
  * a slot may need either a `<button>` (local action) or a `<Link>`.
  */
 export const dayNavNeutralAction =
-    "flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-outline-variant/20 bg-surface-container-lowest text-on-surface-variant transition-colors hover:text-primary";
+    "flex size-11 shrink-0 items-center justify-center rounded-sm border border-primary/30 bg-card text-muted-foreground transition-colors duration-150 hover:bg-secondary hover:text-primary-text";
 
 export const dayNavPrimaryAction =
-    "flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-primary/30 bg-primary/10 text-primary shadow-sm transition-all hover:bg-primary/20 active:scale-95";
+    "flex size-11 shrink-0 items-center justify-center rounded-sm border border-primary bg-primary text-primary-foreground shadow-glow-sm transition-transform duration-150 active:scale-[0.98]";
 
 interface DayNavHeaderProps {
     /** `YYYY-MM-DD` day currently in view. */
@@ -34,7 +34,7 @@ interface DayNavHeaderProps {
  */
 export function DayNavHeader({ date, onPrev, onNext, leading, actions }: DayNavHeaderProps) {
     return (
-        <header className="sticky top-0 z-30 -mx-4 mb-4 border-b border-outline-variant/10 bg-surface/90 px-4 py-1.5 backdrop-blur-xl sm:-mx-6 sm:px-6">
+        <header className="sticky top-0 z-30 -mx-4 mb-4 border-b border-primary/20 bg-background/90 px-4 py-1.5 backdrop-blur-md sm:-mx-6 sm:px-6">
             <div className="flex items-center gap-2">
                 {leading ?? <SlotSpacer />}
 
@@ -45,10 +45,10 @@ export function DayNavHeader({ date, onPrev, onNext, leading, actions }: DayNavH
                         onClick={onPrev}
                         type="button"
                     >
-                        <MaterialIcon name="chevron_left" className="text-xl" />
+                        <ChevronLeft aria-hidden className="size-5" />
                     </button>
 
-                    <p className="min-w-0 truncate text-center font-display text-sm font-bold capitalize text-on-surface sm:text-base">
+                    <p className="min-w-0 truncate text-center font-display text-sm font-bold capitalize tracking-wide text-foreground sm:text-base">
                         <span className="sm:hidden">{formatDayShort(date)}</span>
                         <span className="hidden sm:inline">{formatDayLong(date)}</span>
                     </p>
@@ -59,7 +59,7 @@ export function DayNavHeader({ date, onPrev, onNext, leading, actions }: DayNavH
                         onClick={onNext}
                         type="button"
                     >
-                        <MaterialIcon name="chevron_right" className="text-xl" />
+                        <ChevronRight aria-hidden className="size-5" />
                     </button>
                 </div>
 
@@ -71,5 +71,5 @@ export function DayNavHeader({ date, onPrev, onNext, leading, actions }: DayNavH
 
 /** Keeps the date optically centred when a slot is unused. */
 function SlotSpacer() {
-    return <div aria-hidden className="h-9 w-9 shrink-0" />;
+    return <div aria-hidden className="size-11 shrink-0" />;
 }

@@ -27,6 +27,9 @@
     #app {
         @apply h-dvh w-full overflow-hidden;
     }
+    .lucide {
+        stroke-width: 1.75;
+    }
     body {
         @apply bg-background font-sans text-foreground;
         -webkit-font-smoothing: antialiased;
@@ -62,7 +65,7 @@
         position: absolute;
         width: 12px;
         height: 12px;
-        border-color: var(--primary);
+        border-color: var(--hud-corner, var(--primary));
         border-style: solid;
         pointer-events: none;
     }
@@ -136,13 +139,13 @@
 .timeline-progress::-webkit-progress-value {
     border-radius: var(--radius);
     background: linear-gradient(90deg, var(--primary), var(--glow));
-    box-shadow: var(--glow-sm);
+    box-shadow: 0 0 12px color-mix(in oklch, var(--glow) var(--glow-halo-sm), transparent);
 }
 
 .timeline-progress::-moz-progress-bar {
     border-radius: var(--radius);
     background: linear-gradient(90deg, var(--primary), var(--glow));
-    box-shadow: var(--glow-sm);
+    box-shadow: 0 0 12px color-mix(in oklch, var(--glow) var(--glow-halo-sm), transparent);
 }
 
 /* ── Light theme (default) ──────────────────────────────────────── */
@@ -175,12 +178,10 @@
     --ring: oklch(0.533 0.169 254.7);
     --glow: oklch(0.639 0.16 250.7);
 
-    --glow-sm:
-        0 0 0 1px color-mix(in oklch, var(--glow) 30%, transparent),
-        0 0 12px color-mix(in oklch, var(--glow) 15%, transparent);
-    --glow-md:
-        0 0 0 1px color-mix(in oklch, var(--glow) 45%, transparent),
-        0 0 24px color-mix(in oklch, var(--glow) 25%, transparent);
+    --glow-ring-sm: 30%;
+    --glow-halo-sm: 15%;
+    --glow-ring-md: 45%;
+    --glow-halo-md: 25%;
     --hud-grid-line: color-mix(in oklch, var(--primary) 6%, transparent);
     --hud-vignette: linear-gradient(transparent, transparent);
 
@@ -228,12 +229,10 @@
     --ring: oklch(0.804 0.116 234.7);
     --glow: oklch(0.741 0.15 239.6);
 
-    --glow-sm:
-        0 0 0 1px color-mix(in oklch, var(--glow) 40%, transparent),
-        0 0 12px color-mix(in oklch, var(--glow) 25%, transparent);
-    --glow-md:
-        0 0 0 1px color-mix(in oklch, var(--glow) 55%, transparent),
-        0 0 24px color-mix(in oklch, var(--glow) 35%, transparent);
+    --glow-ring-sm: 40%;
+    --glow-halo-sm: 25%;
+    --glow-ring-md: 55%;
+    --glow-halo-md: 35%;
     --hud-grid-line: color-mix(in oklch, var(--primary) 5%, transparent);
     --hud-vignette: radial-gradient(
         ellipse at center,
@@ -293,8 +292,12 @@
     --radius-lg: calc(var(--radius) + 2px);
     --radius-xl: calc(var(--radius) + 4px);
 
-    --shadow-glow-sm: var(--glow-sm);
-    --shadow-glow-md: var(--glow-md);
+    --shadow-glow-sm:
+        0 0 0 1px color-mix(in oklch, var(--glow) var(--glow-ring-sm), transparent),
+        0 0 12px color-mix(in oklch, var(--glow) var(--glow-halo-sm), transparent);
+    --shadow-glow-md:
+        0 0 0 1px color-mix(in oklch, var(--glow) var(--glow-ring-md), transparent),
+        0 0 24px color-mix(in oklch, var(--glow) var(--glow-halo-md), transparent);
 
     --font-sans: "Exo 2", ui-sans-serif, system-ui, sans-serif;
     --font-display: "Orbitron", "Exo 2", ui-sans-serif, sans-serif;

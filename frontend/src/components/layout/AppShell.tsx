@@ -1,5 +1,7 @@
 import type { ReactNode } from "react";
+import { BottomNav } from "@/components/layout/BottomNav";
 import { FloatingActionButton } from "@/components/layout/FloatingActionButton";
+import { SideNav } from "@/components/layout/SideNav";
 import { TopAppBar } from "@/components/layout/TopAppBar";
 import { cn } from "@/lib/utils";
 
@@ -8,7 +10,6 @@ interface AppShellProps {
     className?: string;
     contentClassName?: string;
     showBackButton?: boolean;
-    topBarAlign?: "left" | "center";
     title?: string;
 }
 
@@ -17,20 +18,28 @@ export function AppShell({
     className,
     contentClassName,
     showBackButton = false,
-    topBarAlign,
     title,
 }: AppShellProps) {
     return (
         <div
             className={cn(
-                "grid h-full w-full grid-rows-[auto_1fr] bg-surface font-body text-on-surface selection:bg-primary-dim selection:text-on-primary",
+                "bg-hud-grid flex h-full w-full font-sans text-foreground selection:bg-primary selection:text-primary-foreground",
                 className,
             )}
         >
-            <TopAppBar align={topBarAlign} showBackButton={showBackButton} title={title} />
-            <div className={cn("relative min-h-0 overflow-y-auto", contentClassName)}>
-                {children}
+            <SideNav className="hidden md:flex" />
+            <div className="grid min-w-0 flex-1 grid-rows-[auto_1fr]">
+                <TopAppBar showBackButton={showBackButton} title={title} />
+                <div
+                    className={cn(
+                        "relative min-h-0 overflow-y-auto pb-[calc(4rem+env(safe-area-inset-bottom))] md:pb-0",
+                        contentClassName,
+                    )}
+                >
+                    {children}
+                </div>
             </div>
+            <BottomNav className="md:hidden" />
             <FloatingActionButton />
         </div>
     );

@@ -15,7 +15,7 @@ export const Route = createFileRoute("/profile")({
 
 function RouteComponent() {
     return (
-        <AppShell showBackButton title="Profile" topBarAlign="center">
+        <AppShell showBackButton title="Jugador">
             <ProfilePage />
         </AppShell>
     );
