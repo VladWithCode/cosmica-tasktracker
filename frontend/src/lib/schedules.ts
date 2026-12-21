@@ -1,4 +1,4 @@
-import { addDays, minutesOfDay, parseDateString, todayDateString } from "@/lib/date";
+import { minutesOfDay, parseDateString, todayDateString } from "@/lib/date";
 import {
     customUnitLabels,
     defaultTaskFormValues,
@@ -130,11 +130,6 @@ export function compareSchedules(first: Schedule, second: Schedule): number {
     const firstTime = clockOf(first.startTime) || "99";
     const secondTime = clockOf(second.startTime) || "99";
     return firstTime.localeCompare(secondTime) || first.title.localeCompare(second.title, "es");
-}
-
-export function lastDays(count: number): { from: string; to: string } {
-    const to = todayDateString();
-    return { from: addDays(to, 1 - count), to };
 }
 
 /** The form has no duration next to a start time, so it becomes an end time. */

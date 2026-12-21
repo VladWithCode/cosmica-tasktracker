@@ -1,8 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { SystemWindow } from "@/components/system/SystemWindow";
 import { Facts } from "@/components/system/Facts";
-import { formatDayWithoutYear } from "@/lib/date";
-import { lastDays } from "@/lib/schedules";
+import { formatDayWithoutYear, lastDays } from "@/lib/date";
 import { taskStatusLabels } from "@/lib/tasks";
 import { cn } from "@/lib/utils";
 import { getScheduleHistoryOpts } from "@/queries/schedules";

@@ -89,6 +89,11 @@ export function addDays(value: string, days: number): string {
     return toDateString(d);
 }
 
+/** The given number of days, today included. */
+export function lastDays(count: number, today = todayDateString()): { from: string; to: string } {
+    return { from: addDays(today, 1 - count), to: today };
+}
+
 /** The seven days, Monday to Sunday, of the week that holds a date. */
 export function weekDays(value: string): string[] {
     const monday = addDays(value, -((parseDateString(value).getDay() + 6) % 7));
