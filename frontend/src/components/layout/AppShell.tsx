@@ -9,6 +9,8 @@ interface AppShellProps {
     children: ReactNode;
     className?: string;
     contentClassName?: string;
+    /** Set on screens that show the selected ally's data. */
+    ownerSwitcher?: boolean;
     showBackButton?: boolean;
     title?: string;
 }
@@ -17,6 +19,7 @@ export function AppShell({
     children,
     className,
     contentClassName,
+    ownerSwitcher = false,
     showBackButton = false,
     title,
 }: AppShellProps) {
@@ -29,7 +32,11 @@ export function AppShell({
         >
             <SideNav className="hidden md:flex" />
             <div className="grid min-w-0 flex-1 grid-rows-[auto_1fr]">
-                <TopAppBar showBackButton={showBackButton} title={title} />
+                <TopAppBar
+                    ownerSwitcher={ownerSwitcher}
+                    showBackButton={showBackButton}
+                    title={title}
+                />
                 <div
                     className={cn(
                         "relative min-h-0 overflow-y-auto pb-[calc(4rem+env(safe-area-inset-bottom))] md:pb-0",

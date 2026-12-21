@@ -4,11 +4,12 @@ import { toast } from "sonner";
 import { AppShell } from "@/components/layout/AppShell";
 import { CounterTaskProgress } from "@/components/tasks/CounterTaskProgress";
 import { MaterialIcon } from "@/components/ui/MaterialIcon";
+import { toDateString } from "@/lib/date";
 import { cn, formatStartTime } from "@/lib/utils";
 import type { TTask, TTaskStatus } from "@/lib/schemas/task";
-import { getTaskByIdOpts, updateTaskOpts } from "@/queries/tasks";
+import { getTaskByIdOpts, useUpdateTask } from "@/queries/tasks";
 import { pingTaskOpts } from "@/queries/sharing";
-import type { Priority } from "@/types/task";
+import type { Priority, UpdateTaskInput } from "@/types/task";
 
 const taskStatuses: Array<{
     icon: string;
@@ -20,6 +21,7 @@ const taskStatuses: Array<{
     { icon: "done_all", label: "Completada", status: "completed" },
     { icon: "skip_next", label: "Omitida", status: "skipped" },
     { icon: "error", label: "Fallida", status: "failed" },
+    { icon: "visibility_off", label: "Descartada", status: "dismissed" },
 ];
 
 const priorities: Array<{
@@ -72,7 +74,7 @@ function TaskDetailContent({ task }: { task: TTask }) {
     const [formState, setFormState] = useState(() => toFormState(task));
     const [applyToSchedule, setApplyToSchedule] = useState(false);
     const [showConfirmModal, setShowConfirmModal] = useState(false);
-    const updateTaskMutation = useMutation(updateTaskOpts);
+    const updateTaskMutation = useUpdateTask(task.id);
     const pingMutation = useMutation(pingTaskOpts);
     const titleInputId = useId();
     const descriptionInputId = useId();
@@ -93,7 +95,17 @@ function TaskDetailContent({ task }: { task: TTask }) {
         setFormState(toFormState(task));
         setApplyToSchedule(false);
         setShowConfirmModal(false);
-    }, [task]);
+        // Only a saved change resets the form: an optimistic update or its
+        // rollback must not discard what the user typed.
+    }, [task.id, task.updatedAt.getTime()]);
+
+    useEffect(() => {
+        if (window.location.hash === "#notas") {
+            const notes = document.getElementById(notesInputId);
+            notes?.scrollIntoView({ block: "center" });
+            notes?.focus();
+        }
+    }, [notesInputId]);
 
     useEffect(() => {
         if (!canApplyToSchedule) {
@@ -101,23 +113,11 @@ function TaskDetailContent({ task }: { task: TTask }) {
         }
     }, [canApplyToSchedule]);
 
-    const hasChanges = useMemo(() => {
-        const original = toFormState(task);
-        return (
-            formState.date !== original.date ||
-            formState.description !== original.description ||
-            formState.durationMinutes !== original.durationMinutes ||
-            formState.endTime !== original.endTime ||
-            formState.isRequired !== original.isRequired ||
-            formState.currentCount !== original.currentCount ||
-            formState.notes !== original.notes ||
-            formState.priority !== original.priority ||
-            formState.startTime !== original.startTime ||
-            formState.status !== original.status ||
-            formState.targetCount !== original.targetCount ||
-            formState.title !== original.title
-        );
-    }, [formState, task]);
+    const changes = useMemo(
+        () => changedFields(toFormState(task), formState),
+        [formState, task],
+    );
+    const hasChanges = Object.keys(changes).length > 0;
 
     function updateField<K extends keyof TaskFormState>(key: K, value: TaskFormState[K]) {
         setFormState((current) => ({ ...current, [key]: value }));
@@ -143,30 +143,8 @@ function TaskDetailContent({ task }: { task: TTask }) {
 
     function submitTaskUpdate(nextApplyToSchedule: boolean) {
         updateTaskMutation.mutate(
+            { ...changes, apply_to_schedule: nextApplyToSchedule },
             {
-                apply_to_schedule: nextApplyToSchedule,
-                currentCount: toOptionalNumber(formState.currentCount),
-                date: formState.date,
-                description: formState.description,
-                duration_minutes: toOptionalNumber(formState.durationMinutes),
-                is_required: formState.isRequired,
-                notes: formState.notes,
-                priority_level: formState.priority,
-                schedule_end_time: emptyToUndefined(formState.endTime),
-                schedule_start_time: emptyToUndefined(formState.startTime),
-                status: formState.status,
-                targetCount: toOptionalNumber(formState.targetCount),
-                taskId: task.id,
-                title: formState.title,
-            },
-            {
-                onError: (mutationError) => {
-                    toast.error(
-                        mutationError instanceof Error
-                            ? mutationError.message
-                            : "No se pudo actualizar la tarea",
-                    );
-                },
                 onSuccess: () => {
                     toast.success(
                         nextApplyToSchedule
@@ -252,6 +230,7 @@ function TaskDetailContent({ task }: { task: TTask }) {
                             category={task.category ?? null}
                             currentCount={task.currentCount}
                             description={task.description ?? null}
+                            frequencyConfig={task.frequencyConfig}
                             status={task.status}
                             targetCount={task.targetCount}
                             title={task.title}
@@ -717,6 +696,12 @@ function getStatusMeta(status: TTaskStatus) {
                 icon: "skip_next",
                 label: "Omitida",
             };
+        case "dismissed":
+            return {
+                className: "border-border bg-muted text-muted-foreground",
+                icon: "visibility_off",
+                label: "Descartada",
+            };
         case "pending":
         default:
             return {
@@ -730,7 +715,7 @@ function getStatusMeta(status: TTaskStatus) {
 function toFormState(task: TTask): TaskFormState {
     return {
         currentCount: String(task.currentCount ?? 0),
-        date: toDateInputValue(task.date),
+        date: toDateString(task.date),
         description: task.description ?? "",
         durationMinutes: task.duration ? String(task.duration) : "",
         endTime: toTimeInputValue(task.endTime),
@@ -744,8 +729,26 @@ function toFormState(task: TTask): TaskFormState {
     };
 }
 
-function toDateInputValue(date: Date) {
-    return date.toISOString().slice(0, 10);
+/** The server stores every field it receives as an override for the day. */
+function changedFields(original: TaskFormState, current: TaskFormState): UpdateTaskInput {
+    const changed = <K extends keyof TaskFormState>(key: K) => original[key] !== current[key];
+
+    return {
+        ...(changed("currentCount") && { currentCount: toOptionalNumber(current.currentCount) }),
+        ...(changed("date") && { date: current.date }),
+        ...(changed("description") && { description: current.description }),
+        ...(changed("durationMinutes") && {
+            duration_minutes: toOptionalNumber(current.durationMinutes),
+        }),
+        ...(changed("isRequired") && { is_required: current.isRequired }),
+        ...(changed("notes") && { notes: current.notes }),
+        ...(changed("priority") && { priority_level: current.priority }),
+        ...(changed("endTime") && { schedule_end_time: emptyToUndefined(current.endTime) }),
+        ...(changed("startTime") && { schedule_start_time: emptyToUndefined(current.startTime) }),
+        ...(changed("status") && { status: current.status }),
+        ...(changed("targetCount") && { targetCount: toOptionalNumber(current.targetCount) }),
+        ...(changed("title") && { title: current.title }),
+    };
 }
 
 function toTimeInputValue(date: Date | null) {

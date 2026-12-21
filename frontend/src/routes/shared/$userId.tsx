@@ -6,7 +6,7 @@ import { AppShell } from "@/components/layout/AppShell";
 import { MaterialIcon } from "@/components/ui/MaterialIcon";
 import { cn } from "@/lib/utils";
 import { getSharedWithMeOpts } from "@/queries/sharing";
-import { getSharedTodayTasksOpts } from "@/queries/tasks";
+import { getTodayTasksOpts } from "@/queries/tasks";
 import { pingTaskOpts } from "@/queries/sharing";
 import type { TaskFeedItem } from "@/types/task";
 import type { SharingGrant } from "@/types/sharing";
@@ -23,7 +23,7 @@ function RouteComponent() {
     const grant = grantsQuery.data?.find((g) => g.owner_user_id === userId) ?? null;
 
     // Load their tasks (backend validates we have at least view permission)
-    const tasksQuery = useQuery(getSharedTodayTasksOpts(userId));
+    const tasksQuery = useQuery(getTodayTasksOpts(userId));
 
     const ownerName = grant?.owner_fullname || grant?.owner_username || "Usuario";
     const tasks = tasksQuery.data?.feedItems ?? [];

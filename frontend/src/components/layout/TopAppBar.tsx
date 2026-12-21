@@ -1,14 +1,20 @@
 import { useRouter } from "@tanstack/react-router";
 import { ArrowLeft } from "lucide-react";
+import { OwnerSwitcher } from "@/components/layout/OwnerSwitcher";
 import { ProfileLink } from "@/components/layout/ProfileLink";
 import { ThemeToggle } from "@/components/layout/ThemeToggle";
 
 interface TopAppBarProps {
+    ownerSwitcher?: boolean;
     showBackButton?: boolean;
     title?: string;
 }
 
-export function TopAppBar({ showBackButton = false, title = "Cosmica Tasktracker" }: TopAppBarProps) {
+export function TopAppBar({
+    ownerSwitcher = false,
+    showBackButton = false,
+    title = "Cosmica Tasktracker",
+}: TopAppBarProps) {
     const router = useRouter();
 
     const handleBack = () => {
@@ -35,6 +41,7 @@ export function TopAppBar({ showBackButton = false, title = "Cosmica Tasktracker
             <h1 className="min-w-0 flex-1 truncate font-display text-lg font-bold tracking-wide text-foreground">
                 {title}
             </h1>
+            {ownerSwitcher ? <OwnerSwitcher /> : null}
             <div className="flex shrink-0 items-center gap-2 md:hidden">
                 <ThemeToggle />
                 <ProfileLink />

@@ -1,14 +1,17 @@
-import { useMemo } from "react";
+import { useMemo, type ReactNode } from "react";
 import { GlassWater, Square } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { TaskStatus } from "@/types/task";
 
 interface CounterTaskProgressProps {
+    /** Controls shown next to the percentage. */
+    actions?: ReactNode;
     category?: string | null;
     currentCount: number;
     /** Compact variant uses a thinner footprint for cards on /tasks. */
     compact?: boolean;
     description?: string | null;
+    frequencyConfig?: Record<string, unknown> | null;
     status?: TaskStatus;
     targetCount: number | null | undefined;
     title?: string | null;
@@ -31,11 +34,22 @@ export function isCounterTask(task: { target_count?: number | null; targetCount?
     return typeof target === "number" && target > 0;
 }
 
-export function isWaterCounter(input: {
+interface WaterCounterInput {
     category?: string | null;
     description?: string | null;
+    frequencyConfig?: Record<string, unknown> | null;
     title?: string | null;
-}) {
+}
+
+/**
+ * Water routines carry `waterUnit` or `waterReminder` in their config. Counters
+ * created without the water preset have neither, so their words decide.
+ */
+export function isWaterCounter(input: WaterCounterInput) {
+    const config = input.frequencyConfig ?? {};
+    if ("waterUnit" in config || "waterReminder" in config) {
+        return true;
+    }
     const haystack = [input.title, input.category, input.description]
         .filter((value): value is string => typeof value === "string" && value.length > 0)
         .map((value) => value.toLowerCase())
@@ -46,18 +60,30 @@ export function isWaterCounter(input: {
     return WATER_KEYWORDS.some((keyword) => haystack.includes(keyword));
 }
 
+function usesLiters(input: WaterCounterInput) {
+    const unit = input.frequencyConfig?.waterUnit;
+    if (typeof unit === "string" && unit) {
+        return unit !== "vasos";
+    }
+    return [input.description, input.title, input.category].some((field) =>
+        field?.toLowerCase().includes("litro"),
+    );
+}
+
 export function CounterTaskProgress({
+    actions,
     category,
     currentCount,
     compact = false,
     description,
+    frequencyConfig,
     status,
     targetCount,
     title,
 }: CounterTaskProgressProps) {
     const water = useMemo(
-        () => isWaterCounter({ category, description, title }),
-        [category, description, title],
+        () => isWaterCounter({ category, description, frequencyConfig, title }),
+        [category, description, frequencyConfig, title],
     );
 
     const normalizedTarget = targetCount && targetCount > 0 ? targetCount : 0;
@@ -92,9 +118,7 @@ export function CounterTaskProgress({
     const taskCompleted = status === "completed" || safeCurrent >= normalizedTarget;
     const visualLimit = Math.min(normalizedTarget, MAX_VISUAL_UNITS);
 
-    const usesLitros = water && [description, title, category].some(
-        (field) => typeof field === "string" && field.toLowerCase().includes("litro"),
-    );
+    const usesLitros = water && usesLiters({ category, description, frequencyConfig, title });
     const UnitIcon = water ? GlassWater : Square;
     const unitLabel = water ? (usesLitros ? "Litro" : "Vaso") : "Unidad";
     const summaryLabel = water ? (usesLitros ? "litros" : "vasos") : "unidades";
@@ -132,14 +156,17 @@ export function CounterTaskProgress({
                         </span>
                     </p>
                 </div>
-                <span
-                    className={cn(
-                        "text-sm font-bold tabular-nums",
-                        taskCompleted ? "text-success" : "text-primary-text",
-                    )}
-                >
-                    {Math.round(percentage)}%
-                </span>
+                <div className="flex shrink-0 items-center gap-3">
+                    <span
+                        className={cn(
+                            "text-sm font-bold tabular-nums",
+                            taskCompleted ? "text-success" : "text-primary-text",
+                        )}
+                    >
+                        {Math.round(percentage)}%
+                    </span>
+                    {actions}
+                </div>
             </div>
 
             <ul

@@ -2,7 +2,7 @@
 
 Branch: `feat/redesign`
 Started: 2026-10-30
-Status: Phases 1–3 complete; phase 3b (features from `main`) in progress
+Status: Phases 1–3b complete; phase 4 next, after the user's review of 3b
 
 This document is the source of truth for the redesign. It records the design
 decisions, the reasons behind them, and the order of work. Update the progress
@@ -565,16 +565,26 @@ commit.
       Fixed: timeline marked failed/skipped tasks as "en curso"; they now
       show as Fallida/Omitida and never become the active task.
       Unscheduled tasks show "Sin horario" instead of the creation time.
-- [ ] **Phase 3b – Foundations and Misiones features.** Backend commits from
+- [x] **Phase 3b – Foundations and Misiones features.** Backend commits from
       `main`, `in_progress` fix, compatibility fixes (handoff section 3),
       shared data layer, Misiones features (handoff section 4.1).
-- [ ] **Phase 4 – Task flows.** `/tasks/new` (`TaskNewPage`, `createTask`),
+      Done 2026-12-21: started tasks stay in progress on the server; one task
+      cache per owner with optimistic, serialized updates and rollback; the
+      `dismissed` status everywhere; "today" and "now" in the server's time
+      zone; "Obligatorias" and "Finalizadas" groups; one-tap completion, "⋮"
+      menu and counter − / +; ally switcher and reminder dialog on Misiones.
+      Schedule times on the task detail no longer shift with the browser's
+      time zone. Dead files removed: `RoutineConfigurationPage`, `createTask`,
+      `services/tasks`, `types/task-config`.
+      Left for later phases: pass `ownerSwitcher` on Itinerario, Habilidades
+      and Estado, and make `/shared/$userId` select the ally.
+- [ ] **Phase 4 – Task flows.** `/tasks/new` (`TaskNewPage`),
       `/tasks/$id` (`TaskDetailPage`). Features: handoff section 4.2.
 - [ ] **Phase 5 – Agenda and notes.** `/agenda`, `DayCalendar`,
       `AgendaCalendar`, `/notes/*`, `NoteCard`, `NoteForm`,
       `QuickNoteDialog`, `NotesCalendar`. Features: handoff section 4.3.
-- [ ] **Phase 6 – Routines, stats, profile, sharing, auth.** `/schedules`
-      (`RoutineConfigurationPage`), `/stats` (`WeeklyStatsPage`, chart
+- [ ] **Phase 6 – Routines, stats, profile, sharing, auth.** `/schedules`,
+      `/stats` (`WeeklyStatsPage`, chart
       tokens), `/profile` (`ProfilePage`, `SharingSettings`,
       `NotificationInbox`), `/shared/$userId`, `/login`, `/register`.
       Features: handoff sections 4.4 to 4.7.

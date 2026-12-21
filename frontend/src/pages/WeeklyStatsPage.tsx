@@ -79,8 +79,10 @@ function StatsContent({ stats }: { stats: WeeklyStats }) {
             <section className="grid grid-cols-2 gap-4" aria-label="Resumen por estado">
                 <SummaryMetric icon="check_circle" label="Completadas" tone="tertiary" value={stats.completed} />
                 <SummaryMetric icon="pending_actions" label="Pendientes" tone="primary" value={stats.pending} />
+                <SummaryMetric icon="play_arrow" label="En curso" tone="primary" value={stats.inProgress} />
                 <SummaryMetric icon="pause_circle" label="Omitidas" tone="neutral" value={stats.skipped} />
                 <SummaryMetric icon="error" label="Fallidas" tone="error" value={stats.failed} />
+                <SummaryMetric icon="visibility_off" label="Descartadas" tone="neutral" value={stats.dismissed} />
             </section>
 
             <DailyBreakdown days={stats.dailyStats} />
@@ -152,11 +154,13 @@ function DailyBreakdownRow({ day }: { day: DailyStat }) {
                 max={100}
                 value={day.completionPercent}
             />
-            <div className="mt-3 grid grid-cols-4 gap-2 text-center">
+            <div className="mt-3 grid grid-cols-3 gap-2 text-center">
                 <DayCount label="Hechas" value={day.completed} />
                 <DayCount label="Pend." value={day.pending} />
+                <DayCount label="En curso" value={day.inProgress} />
                 <DayCount label="Omit." value={day.skipped} />
                 <DayCount label="Fall." value={day.failed} />
+                <DayCount label="Desc." value={day.dismissed} />
             </div>
         </article>
     );

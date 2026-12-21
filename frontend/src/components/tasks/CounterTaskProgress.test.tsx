@@ -26,6 +26,12 @@ describe("isWaterCounter", () => {
         expect(isWaterCounter({ title: "Bebe 8 vasos" })).toBe(true);
     });
 
+    it("matches the water keys of the routine config, whatever the title says", () => {
+        expect(isWaterCounter({ title: "Meta", frequencyConfig: { waterUnit: "L" } })).toBe(true);
+        expect(isWaterCounter({ title: "Meta", frequencyConfig: { waterReminder: false } })).toBe(true);
+        expect(isWaterCounter({ title: "Meta", frequencyConfig: { interval: 2 } })).toBe(false);
+    });
+
     it("does not classify generic counters as water", () => {
         expect(isWaterCounter({ title: "Push-ups" })).toBe(false);
         expect(isWaterCounter({})).toBe(false);
@@ -88,6 +94,24 @@ describe("<CounterTaskProgress />", () => {
         const region = screen.getByRole("group");
         expect(region.getAttribute("aria-label")).toBe(
             "Progreso del contador: 1 de 2 litros",
+        );
+    });
+
+    it.each([
+        ["L", "litros"],
+        ["litros", "litros"],
+        ["vasos", "vasos"],
+    ])("reads the stored unit %s as %s", (waterUnit, label) => {
+        render(
+            <CounterTaskProgress
+                currentCount={1}
+                frequencyConfig={{ waterUnit }}
+                targetCount={2}
+                title="Tomar 2 litros"
+            />,
+        );
+        expect(screen.getByRole("group").getAttribute("aria-label")).toBe(
+            `Progreso del contador: 1 de 2 ${label}`,
         );
     });
 

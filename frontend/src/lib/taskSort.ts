@@ -9,6 +9,11 @@ const priorityRank: Record<TaskFeedItem["priority_level"], number> = {
 
 export function sortTasksForFeed(tasks: TaskFeedItem[]): TaskFeedItem[] {
     return [...tasks].sort((first, second) => {
+        const firstStarted = first.status_level === "in_progress";
+        if (firstStarted !== (second.status_level === "in_progress")) {
+            return firstStarted ? -1 : 1;
+        }
+
         const priorityDelta =
             priorityRank[first.priority_level] - priorityRank[second.priority_level];
         if (priorityDelta !== 0) {

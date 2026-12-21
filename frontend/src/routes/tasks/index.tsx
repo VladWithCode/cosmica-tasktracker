@@ -1,26 +1,14 @@
-import { useMemo, useState } from "react";
-import { useMutation, useQuery } from "@tanstack/react-query";
-import { createFileRoute, Link, useNavigate, useRouter } from "@tanstack/react-router";
-import {
-    Check,
-    CheckCheck,
-    ChevronDown,
-    ChevronUp,
-    CircleCheck,
-    Loader2,
-    Plus,
-    Repeat,
-    TriangleAlert,
-} from "lucide-react";
-import { toast } from "sonner";
+import { useId, useMemo, useState, type ReactNode } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { ChevronDown, ChevronUp, Plus } from "lucide-react";
 import { AppShell } from "@/components/layout/AppShell";
 import { SystemWindow } from "@/components/system/SystemWindow";
-import {
-    CounterTaskProgress,
-    isCounterTask,
-} from "@/components/tasks/CounterTaskProgress";
 import { DayProgress } from "@/components/tasks/DayProgress";
+import { PingDialog } from "@/components/tasks/PingDialog";
+import { TaskCard } from "@/components/tasks/TaskCard";
 import { TaskTimeline } from "@/components/tasks/TaskTimeline";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import {
     Dialog,
     DialogContent,
@@ -29,13 +17,12 @@ import {
     DialogTitle,
 } from "@/components/ui/dialog";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { cn } from "@/lib/utils";
+import { currentMinutes, formatDayWithoutYear, todayDateString } from "@/lib/date";
+import { groupTodayTasks, isSettled } from "@/lib/tasks";
 import { sortTasksForFeed } from "@/lib/taskSort";
-import {
-    getTodayTasksOpts,
-    useCompleteTask,
-    useIncrementTaskCount,
-} from "@/queries/tasks";
+import { cn } from "@/lib/utils";
+import { useOwnerAccess } from "@/queries/owner";
+import { getTodayTasksOpts } from "@/queries/tasks";
 import type { TaskFeedItem } from "@/types/task";
 
 type TasksView = "lista" | "linea";
@@ -55,17 +42,19 @@ interface HourBucketData {
 function RouteComponent() {
     const { vista } = Route.useSearch();
     const navigate = useNavigate({ from: "/tasks/" });
-    const { data, error, isError, isLoading, refetch } = useQuery(getTodayTasksOpts);
+    const access = useOwnerAccess();
+    const { data, error, isError, isLoading, refetch } = useQuery(getTodayTasksOpts(access.ownerId));
+    const [pingTask, setPingTask] = useState<TaskFeedItem | null>(null);
     const tasks = data?.feedItems ?? [];
-    const buckets = useMemo(() => buildBuckets(tasks), [tasks]);
     const view: TasksView = vista ?? "lista";
+    const today = formatDayWithoutYear(todayDateString());
 
     const changeView = (next: string) => {
         void navigate({ search: next === "linea" ? { vista: "linea" } : {} });
     };
 
     return (
-        <AppShell title="Misiones">
+        <AppShell ownerSwitcher title="Misiones">
             <main className="mx-auto min-h-full max-w-3xl px-4 pb-36 pt-6 sm:px-6">
                 {isError ? (
                     <SystemWindow title="Error" variant="alert" badge>
@@ -85,59 +74,128 @@ function RouteComponent() {
                     <SystemWindow
                         badge
                         glow="md"
-                        subtitle={`Misiones de hoy · ${formatToday()}`}
+                        subtitle={`Misiones de ${access.name ?? "hoy"} · ${today}`}
                         title="Misión diaria"
                     >
-                        <DayProgress />
                         {isLoading ? <TasksLoadingState /> : null}
-                        {!isLoading && tasks.length === 0 ? <TasksEmptyState /> : null}
+                        {!isLoading && tasks.length === 0 ? (
+                            <TasksEmptyState allyName={access.name} />
+                        ) : null}
                         {!isLoading && tasks.length > 0 ? (
-                            <Tabs onValueChange={changeView} value={view}>
-                                <TabsList
-                                    aria-label="Vista de misiones"
-                                    className="grid h-11 w-full grid-cols-2 rounded-sm border border-primary/30 bg-muted p-1"
-                                >
-                                    <TabsTrigger
-                                        className="h-full rounded-sm text-sm font-semibold text-muted-foreground data-[state=active]:bg-card data-[state=active]:text-primary-text data-[state=active]:shadow-glow-sm"
-                                        value="lista"
+                            <>
+                                <DayProgress key={access.ownerId} tasks={tasks} />
+                                <Tabs onValueChange={changeView} value={view}>
+                                    <TabsList
+                                        aria-label="Vista de misiones"
+                                        className="grid h-11 w-full grid-cols-2 rounded-sm border border-primary/30 bg-muted p-1"
                                     >
-                                        Lista
-                                    </TabsTrigger>
-                                    <TabsTrigger
-                                        className="h-full rounded-sm text-sm font-semibold text-muted-foreground data-[state=active]:bg-card data-[state=active]:text-primary-text data-[state=active]:shadow-glow-sm"
-                                        value="linea"
-                                    >
-                                        Línea de tiempo
-                                    </TabsTrigger>
-                                </TabsList>
-                                <TabsContent className="mt-4 space-y-4" value="lista">
-                                    {buckets.map((bucket) => (
-                                        <HourBucket
-                                            bucket={bucket}
-                                            key={bucket.hour === null ? "unscheduled" : bucket.hour}
+                                        <TabsTrigger
+                                            className="h-full rounded-sm text-sm font-semibold text-muted-foreground data-[state=active]:bg-card data-[state=active]:text-primary-text data-[state=active]:shadow-glow-sm"
+                                            value="lista"
+                                        >
+                                            Lista
+                                        </TabsTrigger>
+                                        <TabsTrigger
+                                            className="h-full rounded-sm text-sm font-semibold text-muted-foreground data-[state=active]:bg-card data-[state=active]:text-primary-text data-[state=active]:shadow-glow-sm"
+                                            value="linea"
+                                        >
+                                            Línea de tiempo
+                                        </TabsTrigger>
+                                    </TabsList>
+                                    <TabsContent className="mt-4" value="lista">
+                                        <TodayList
+                                            renderTask={(task) => (
+                                                <TaskCard
+                                                    canEdit={access.canEdit}
+                                                    key={task.id}
+                                                    onPing={
+                                                        access.canPing && !isSettled(task.status_level)
+                                                            ? setPingTask
+                                                            : undefined
+                                                    }
+                                                    task={task}
+                                                />
+                                            )}
+                                            tasks={tasks}
                                         />
-                                    ))}
-                                </TabsContent>
-                                <TabsContent className="mt-4" value="linea">
-                                    <TaskTimeline tasks={data?.tasks ?? []} />
-                                </TabsContent>
-                            </Tabs>
+                                    </TabsContent>
+                                    <TabsContent className="mt-4" value="linea">
+                                        <TaskTimeline tasks={tasks} />
+                                    </TabsContent>
+                                </Tabs>
+                            </>
                         ) : null}
                     </SystemWindow>
                 )}
             </main>
+            <PingDialog
+                onClose={() => setPingTask(null)}
+                ownerName={access.name ?? ""}
+                task={pingTask}
+            />
         </AppShell>
     );
 }
 
-function HourBucket({ bucket }: { bucket: HourBucketData }) {
+type RenderTask = (task: TaskFeedItem) => ReactNode;
+
+function TodayList({ renderTask, tasks }: { renderTask: RenderTask; tasks: TaskFeedItem[] }) {
+    const { required, open, settled } = useMemo(() => groupTodayTasks(tasks), [tasks]);
+    const buckets = useMemo(() => buildBuckets(open), [open]);
+    const requiredTitleId = useId();
+
+    return (
+        <div className="space-y-4">
+            {required.length > 0 ? (
+                <section aria-labelledby={requiredTitleId} className="space-y-3">
+                    <h3
+                        className="flex items-center justify-between text-xs font-bold uppercase tracking-[0.18em] text-primary-text"
+                        id={requiredTitleId}
+                    >
+                        Obligatorias
+                        <span className="tabular-nums">[{required.length}]</span>
+                    </h3>
+                    {required.map(renderTask)}
+                </section>
+            ) : null}
+            {buckets.map((bucket) => (
+                <HourBucket bucket={bucket} key={bucket.hour ?? "unscheduled"} renderTask={renderTask} />
+            ))}
+            {required.length === 0 && open.length === 0 ? (
+                <p className="py-4 text-center text-sm text-muted-foreground">
+                    No quedan misiones por resolver hoy.
+                </p>
+            ) : null}
+            {settled.length > 0 ? (
+                <Collapsible className="border-t border-primary/20 pt-2">
+                    <CollapsibleTrigger className="group flex h-11 w-full items-center justify-between rounded-sm px-2 text-xs font-bold uppercase tracking-[0.18em] text-muted-foreground transition-colors duration-150 hover:bg-secondary">
+                        Finalizadas [{settled.length}]
+                        <ChevronDown
+                            aria-hidden
+                            className="size-4 transition-transform duration-150 group-data-[state=open]:rotate-180"
+                        />
+                    </CollapsibleTrigger>
+                    <CollapsibleContent className="space-y-3 pt-2">
+                        {settled.map(renderTask)}
+                    </CollapsibleContent>
+                </Collapsible>
+            ) : null}
+        </div>
+    );
+}
+
+function HourBucket({
+    bucket,
+    renderTask,
+}: {
+    bucket: HourBucketData;
+    renderTask: RenderTask;
+}) {
     const [isExpanded, setIsExpanded] = useState(false);
     const [showAllModal, setShowAllModal] = useState(false);
     const sortedTasks = useMemo(() => sortTasksForFeed(bucket.tasks), [bucket.tasks]);
-    const visibleTasks = isExpanded ? sortedTasks.slice(0, 5) : [nextPendingTask(sortedTasks)];
-    const currentHour = new Date().getHours();
-    const isCurrentHour = bucket.hour === currentHour;
-    const allComplete = sortedTasks.every((task) => task.status_level === "completed");
+    const visibleTasks = sortedTasks.slice(0, isExpanded ? 5 : 1);
+    const isCurrentHour = bucket.hour === Math.floor(currentMinutes() / 60);
     const ExpandIcon = isExpanded ? ChevronUp : ChevronDown;
 
     return (
@@ -158,13 +216,7 @@ function HourBucket({ bucket }: { bucket: HourBucketData }) {
                 <ExpandIcon aria-hidden className="size-4 sm:mt-1" />
             </button>
             <div className="min-w-0 space-y-3">
-                {!isExpanded && allComplete ? <CompletedHourCard /> : null}
-                {!isExpanded && !allComplete && visibleTasks[0] ? (
-                    <TaskCard task={visibleTasks[0]} />
-                ) : null}
-                {isExpanded
-                    ? visibleTasks.map((task) => <TaskCard key={task.id} task={task} />)
-                    : null}
+                {visibleTasks.map(renderTask)}
                 {isExpanded && sortedTasks.length > 5 ? (
                     <button
                         className="flex h-11 items-center rounded-sm border border-primary/40 px-4 text-sm font-semibold text-primary-text transition-colors duration-150 hover:bg-secondary"
@@ -188,9 +240,7 @@ function HourBucket({ bucket }: { bucket: HourBucketData }) {
                         </DialogDescription>
                     </DialogHeader>
                     <div className="space-y-3 p-4">
-                        {sortedTasks.map((task) => (
-                            <TaskCard key={task.id} task={task} />
-                        ))}
+                        {sortedTasks.map(renderTask)}
                     </div>
                 </DialogContent>
             </Dialog>
@@ -198,213 +248,11 @@ function HourBucket({ bucket }: { bucket: HourBucketData }) {
     );
 }
 
-const statusLabels: Partial<Record<TaskFeedItem["status_level"], string>> = {
-    completed: "Completada",
-    failed: "Fallida",
-    skipped: "Omitida",
-};
-
-const priorityLabels: Record<TaskFeedItem["priority_level"], string> = {
-    urgent: "urgente",
-    high: "alta",
-    medium: "media",
-    low: "baja",
-};
-
-function TaskCard({ task }: { task: TaskFeedItem }) {
-    const router = useRouter();
-    const completeTaskMutation = useMutation(useCompleteTask());
-    const incrementCountMutation = useMutation(useIncrementTaskCount());
-    const isCompleted = task.status_level === "completed";
-    const isProblem = task.status_level === "failed" || task.status_level === "skipped";
-    const isCompletable = task.status_level === "pending" || task.status_level === "in_progress";
-    const isCounter = isCounterTask(task);
-    const targetCount = task.target_count ?? null;
-    const currentCount = task.current_count ?? 0;
-    const counterReached =
-        isCounter && targetCount !== null && currentCount >= targetCount;
-    const statusLabel = statusLabels[task.status_level];
-
-    const completeTask = () => {
-        completeTaskMutation.mutate(
-            { taskId: task.id },
-            {
-                onError: (mutationError) => {
-                    toast.error(mutationError.message || "No se pudo completar la misión.");
-                },
-                onSuccess: () => toast.success("Misión completada."),
-            },
-        );
-    };
-
-    const incrementCounter = () => {
-        if (!isCounter || !targetCount) {
-            return;
-        }
-        const nextCount = Math.min(currentCount + 1, targetCount);
-        if (nextCount === currentCount) {
-            return;
-        }
-        incrementCountMutation.mutate(
-            { taskId: task.id, nextCount, targetCount },
-            {
-                onError: (mutationError) => {
-                    toast.error(
-                        mutationError.message || "No se pudo registrar el avance.",
-                    );
-                },
-                onSuccess: () => {
-                    if (nextCount >= targetCount) {
-                        toast.success("Objetivo cumplido.");
-                    }
-                },
-            },
-        );
-    };
-
-    const counterMutationPending = incrementCountMutation.isPending;
-    const incrementDisabled =
-        !isCompletable || counterReached || counterMutationPending;
-
-    return (
-        <article
-            className={cn(
-                "relative overflow-hidden rounded-sm border bg-card p-4 pl-5",
-                isProblem
-                    ? "border-destructive/50"
-                    : task.is_required && !isCompleted
-                      ? "border-primary/60 shadow-glow-sm"
-                      : "border-primary/25",
-            )}
-        >
-            <div aria-hidden className={cn("absolute left-0 top-0 h-full w-1", priorityBar(task.priority_level))} />
-            <div className="flex items-center justify-between gap-3">
-                <button
-                    className="min-w-0 flex-1 rounded-sm text-left"
-                    onClick={() => void router.navigate({ to: "/tasks/$id", params: { id: task.id } })}
-                    type="button"
-                >
-                    <div className="flex flex-wrap items-center gap-2">
-                        <h3
-                            className={cn(
-                                "line-clamp-2 text-base font-semibold text-foreground",
-                                isCompleted && "text-muted-foreground line-through",
-                            )}
-                        >
-                            {task.title}
-                        </h3>
-                        <span className="sr-only">Prioridad {priorityLabels[task.priority_level]}.</span>
-                        {task.is_required ? (
-                            <span className="rounded-sm border border-primary/40 px-1.5 py-0.5 text-[0.6875rem] font-bold uppercase tracking-[0.14em] text-primary-text">
-                                Obligatoria
-                            </span>
-                        ) : null}
-                        {task.is_required && isProblem ? (
-                            <span className="rounded-sm bg-destructive px-1.5 py-0.5 text-[0.6875rem] font-bold uppercase tracking-[0.14em] text-destructive-foreground">
-                                Penalización
-                            </span>
-                        ) : null}
-                        {isCounter ? (
-                            <span className="inline-flex items-center gap-1 rounded-sm border border-primary/25 px-1.5 py-0.5 text-xs font-semibold tabular-nums text-muted-foreground">
-                                <Repeat aria-hidden className="size-3" />
-                                [{currentCount}/{targetCount}]
-                            </span>
-                        ) : null}
-                    </div>
-                    <p className="mt-1 flex flex-wrap items-center gap-x-3 text-sm tabular-nums text-muted-foreground">
-                        <span>{task.schedule_start_time ?? "Sin horario"}</span>
-                        {statusLabel ? (
-                            <span
-                                className={cn(
-                                    "inline-flex items-center gap-1 text-xs font-bold uppercase tracking-[0.14em]",
-                                    isCompleted ? "text-success" : "text-destructive",
-                                )}
-                            >
-                                {isCompleted ? (
-                                    <CheckCheck aria-hidden className="size-3.5" />
-                                ) : (
-                                    <TriangleAlert aria-hidden className="size-3.5" />
-                                )}
-                                {statusLabel}
-                            </span>
-                        ) : null}
-                    </p>
-                </button>
-                <div className="flex shrink-0 items-center gap-2">
-                    {isCounter ? (
-                        <button
-                            aria-label={counterReached ? "Objetivo cumplido" : "Sumar una unidad al objetivo"}
-                            className={cn(
-                                "flex h-11 min-w-12 items-center justify-center gap-1 rounded-sm border px-3 text-sm font-bold transition-colors duration-150 disabled:cursor-not-allowed disabled:opacity-60",
-                                counterReached
-                                    ? "border-success/60 text-success"
-                                    : "border-primary/40 text-primary-text hover:bg-secondary",
-                            )}
-                            disabled={incrementDisabled}
-                            onClick={incrementCounter}
-                            type="button"
-                        >
-                            {counterMutationPending ? (
-                                <Loader2 aria-hidden className="size-4 animate-spin" />
-                            ) : counterReached ? (
-                                <CircleCheck aria-hidden className="size-4" />
-                            ) : (
-                                <Plus aria-hidden className="size-4" />
-                            )}
-                            <span aria-hidden="true">1</span>
-                        </button>
-                    ) : null}
-                    <button
-                        aria-label={isCompleted ? "Misión completada" : "Completar misión"}
-                        className={cn(
-                            "flex size-11 shrink-0 items-center justify-center rounded-sm border transition-colors duration-150 disabled:cursor-not-allowed",
-                            isCompleted
-                                ? "border-success bg-success text-success-foreground"
-                                : "border-primary/50 text-primary-text hover:bg-secondary disabled:opacity-60",
-                        )}
-                        disabled={!isCompletable || completeTaskMutation.isPending}
-                        onClick={completeTask}
-                        type="button"
-                    >
-                        {completeTaskMutation.isPending ? (
-                            <Loader2 aria-hidden className="size-5 animate-spin" />
-                        ) : (
-                            <Check aria-hidden className={cn("size-5", !isCompleted && "opacity-40")} />
-                        )}
-                    </button>
-                </div>
-            </div>
-            {isCounter ? (
-                <div className="mt-3">
-                    <CounterTaskProgress
-                        category={null}
-                        compact
-                        currentCount={currentCount}
-                        description={task.description ?? null}
-                        status={task.status_level}
-                        targetCount={targetCount}
-                        title={task.title}
-                    />
-                </div>
-            ) : null}
-        </article>
-    );
-}
-
-function CompletedHourCard() {
-    return (
-        <div className="flex min-h-20 items-center gap-3 rounded-sm border border-success/40 bg-success/5 p-4 text-success">
-            <CircleCheck aria-hidden className="size-5" />
-            <span className="text-xs font-bold uppercase tracking-[0.18em]">
-                Hora completada
-            </span>
-        </div>
-    );
-}
-
 function TasksLoadingState() {
     return (
         <div aria-label="Cargando datos del Sistema" className="space-y-4" role="status">
+            <div className="h-8 w-40 animate-pulse rounded-sm bg-muted" />
+            <div className="h-2 animate-pulse rounded-sm bg-muted" />
             {Array.from({ length: 3 }, (_, index) => (
                 <div className="grid gap-2 sm:grid-cols-[5rem_1fr] sm:gap-4" key={index}>
                     <div className="h-11 animate-pulse rounded-sm bg-muted sm:h-20" />
@@ -415,7 +263,15 @@ function TasksLoadingState() {
     );
 }
 
-function TasksEmptyState() {
+function TasksEmptyState({ allyName }: { allyName: string | null }) {
+    if (allyName) {
+        return (
+            <p aria-live="polite" className="py-6 text-center text-lg font-semibold text-foreground">
+                {allyName} no tiene misiones para hoy.
+            </p>
+        );
+    }
+
     return (
         <div aria-live="polite" className="py-6 text-center">
             <p className="text-lg font-semibold text-foreground">
@@ -464,34 +320,8 @@ function buildBuckets(tasks: TaskFeedItem[]): HourBucketData[] {
     return buckets;
 }
 
-function nextPendingTask(tasks: TaskFeedItem[]) {
-    return tasks.find((task) => task.status_level !== "completed") ?? tasks[0];
-}
-
-function priorityBar(priority: TaskFeedItem["priority_level"]) {
-    switch (priority) {
-        case "urgent":
-            return "bg-destructive";
-        case "high":
-            return "bg-warning";
-        case "medium":
-            return "bg-primary";
-        case "low":
-        default:
-            return "bg-muted-foreground/40";
-    }
-}
-
 function formatHour(hour: number) {
     const date = new Date();
     date.setHours(hour, 0, 0, 0);
     return date.toLocaleTimeString("es-MX", { hour: "numeric", hour12: true });
-}
-
-function formatToday() {
-    return new Date().toLocaleDateString("es-MX", {
-        day: "numeric",
-        month: "long",
-        weekday: "long",
-    });
 }

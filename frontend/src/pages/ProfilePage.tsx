@@ -5,6 +5,7 @@ import { toast } from "sonner";
 import { MaterialIcon } from "@/components/ui/MaterialIcon";
 import { useProfileStats } from "@/hooks/useProfileStats";
 import { queryClient } from "@/queries/queryClient";
+import { useOwnerStore } from "@/stores/owner";
 import { getProfile, logoutProfile, updateProfile } from "@/services/profile";
 import { changePassword } from "@/services/auth";
 import type { UserProfile } from "@/types/profile";
@@ -66,6 +67,7 @@ export function ProfilePage() {
         mutationFn: logoutProfile,
         onSuccess: () => {
             queryClient.clear();
+            useOwnerStore.getState().setOwner(null);
             void router.navigate({ to: "/login" });
         },
         onError: (error) => {

@@ -1,94 +1,70 @@
-import { afterEach, describe, expect, it } from "vitest";
-import type { ReactNode } from "react";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, render, screen } from "@testing-library/react";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { toast } from "sonner";
 import { DayProgress } from "./DayProgress";
-import { TasksQueryKeys, type DayProgress as DayProgressData } from "@/queries/tasks";
+import { feedItem } from "@/lib/testing";
+import type { TaskStatus } from "@/types/task";
 
-afterEach(cleanup);
+afterEach(() => {
+    cleanup();
+    vi.restoreAllMocks();
+});
 
-function withQueryClient(client: QueryClient) {
-    return function Wrapper({ children }: { children: ReactNode }) {
-        return <QueryClientProvider client={client}>{children}</QueryClientProvider>;
-    };
-}
-
-function makeClient(progress: DayProgressData | null) {
-    const client = new QueryClient({
-        defaultOptions: {
-            queries: { retry: false, gcTime: 0, staleTime: Infinity },
-        },
-    });
-    if (progress) {
-        client.setQueryData(TasksQueryKeys.progressByDate("today"), progress);
-    }
-    return client;
-}
+const dayOf = (...statuses: TaskStatus[]) =>
+    statuses.map((status_level, index) => feedItem({ id: String(index), status_level }));
 
 describe("<DayProgress />", () => {
-    it("renders nothing when total is 0", () => {
-        const client = makeClient({
-            date: "2026-05-05",
-            total: 0,
-            completed: 0,
-            pending: 0,
-            skipped: 0,
-            failed: 0,
-            in_progress: 0,
-            percentage: 0,
-        });
-
-        const { container } = render(<DayProgress />, { wrapper: withQueryClient(client) });
-
+    it("renders nothing without tasks", () => {
+        const { container } = render(<DayProgress tasks={[]} />);
         expect(container.firstChild).toBeNull();
     });
 
-    it("shows X/Y completed and percentage when data is present", () => {
-        const client = makeClient({
-            date: "2026-05-05",
-            total: 8,
-            completed: 3,
-            pending: 5,
-            skipped: 0,
-            failed: 0,
-            in_progress: 0,
-            percentage: 37.5,
-        });
+    it("shows completed count, percentage and every other status", () => {
+        render(
+            <DayProgress
+                tasks={dayOf(
+                    "completed",
+                    "completed",
+                    "completed",
+                    "pending",
+                    "in_progress",
+                    "skipped",
+                    "failed",
+                    "dismissed",
+                )}
+            />,
+        );
 
-        render(<DayProgress />, { wrapper: withQueryClient(client) });
-
-        // Header shows the numerator/denominator and the literal "completadas".
         expect(screen.getByText("3")).toBeTruthy();
         expect(screen.getByText("/8")).toBeTruthy();
-        expect(screen.getByText(/completadas/i)).toBeTruthy();
-        // Percentage badge.
         expect(screen.getByText("37.5%")).toBeTruthy();
-        // Secondary breakdown for pending tasks.
-        expect(screen.getByText(/5 pendientes/i)).toBeTruthy();
-
-        // The progress section exposes an accessible role with the percentage.
-        const bar = screen.getByRole("progressbar");
-        expect(bar.getAttribute("aria-valuenow")).toBe("37.5");
-        expect(bar.getAttribute("aria-valuemin")).toBe("0");
-        expect(bar.getAttribute("aria-valuemax")).toBe("100");
+        expect(screen.getByRole("progressbar").getAttribute("aria-valuenow")).toBe("37.5");
+        for (const label of ["1 pendientes", "1 en curso", "1 omitidas", "1 fallidas", "1 descartadas"]) {
+            expect(screen.getByText(label)).toBeTruthy();
+        }
     });
 
-    it("renders the all-done style when completed equals total", () => {
-        const client = makeClient({
-            date: "2026-05-05",
-            total: 4,
-            completed: 4,
-            pending: 0,
-            skipped: 0,
-            failed: 0,
-            in_progress: 0,
-            percentage: 100,
-        });
+    it("counts required tasks apart", () => {
+        render(
+            <DayProgress
+                tasks={[
+                    feedItem({ id: "a", is_required: true, status_level: "completed" }),
+                    feedItem({ id: "b", is_required: true }),
+                    feedItem({ id: "c" }),
+                ]}
+            />,
+        );
+        expect(screen.getByText("Obligatorias 1/2")).toBeTruthy();
+    });
 
-        render(<DayProgress />, { wrapper: withQueryClient(client) });
+    it("announces a cleared day only when the last task gets completed", () => {
+        const success = vi.spyOn(toast, "success").mockReturnValue(1);
+        const { rerender, unmount } = render(<DayProgress tasks={dayOf("completed", "pending")} />);
+        rerender(<DayProgress tasks={dayOf("completed", "completed")} />);
+        expect(success).toHaveBeenCalledTimes(1);
 
-        expect(screen.getByText("100%")).toBeTruthy();
-        expect(screen.getByText("4")).toBeTruthy();
-        expect(screen.getByText("/4")).toBeTruthy();
+        unmount();
+        render(<DayProgress tasks={dayOf("completed")} />);
+        expect(success).toHaveBeenCalledTimes(1);
     });
 });

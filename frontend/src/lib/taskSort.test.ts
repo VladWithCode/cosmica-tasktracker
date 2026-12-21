@@ -38,4 +38,12 @@ describe("sortTasksForFeed", () => {
             "casual",
         ]);
     });
+
+    it("puts a started task first, so a collapsed hour shows it", () => {
+        const sorted = sortTasksForFeed([
+            task({ id: "urgent", priority_level: "urgent" }),
+            task({ id: "started", status_level: "in_progress" }),
+        ]);
+        expect(sorted.map((item) => item.id)).toEqual(["started", "urgent"]);
+    });
 });

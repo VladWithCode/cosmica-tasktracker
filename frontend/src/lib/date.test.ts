@@ -1,6 +1,7 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import {
     addDays,
+    currentMinutes,
     isValidDateString,
     parseDateString,
     toDateString,
@@ -69,8 +70,19 @@ describe("addDays", () => {
     });
 });
 
-describe("todayDateString", () => {
-    it("matches toDateString of now", () => {
-        expect(todayDateString()).toBe(toDateString(new Date()));
+describe("server clock", () => {
+    afterEach(() => {
+        vi.useRealTimers();
+    });
+
+    it("reads the day and time in the server's time zone", () => {
+        vi.useFakeTimers();
+        vi.setSystemTime(new Date("2026-12-22T05:30:00Z"));
+        expect(todayDateString()).toBe("2026-12-21");
+        expect(currentMinutes()).toBe(23 * 60 + 30);
+
+        vi.setSystemTime(new Date("2026-12-22T06:05:00Z"));
+        expect(todayDateString()).toBe("2026-12-22");
+        expect(currentMinutes()).toBe(5);
     });
 });

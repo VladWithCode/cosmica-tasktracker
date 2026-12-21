@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { MaterialIcon } from "@/components/ui/MaterialIcon";
 import { queryClient } from "@/queries/queryClient";
+import { useOwnerStore } from "@/stores/owner";
 import { AuthApiError, loginUser } from "@/services/auth";
 
 const loginSchema = z.object({
@@ -41,6 +42,7 @@ export default function LoginForm({ onLoginSuccess }: LoginFormProps) {
                 password: data.password,
                 username: data.username.trim().toLowerCase(),
             });
+            useOwnerStore.getState().setOwner(null);
             toast.success("Sesión iniciada");
             onLoginSuccess?.();
             void queryClient.invalidateQueries({ queryKey: ["session"] });

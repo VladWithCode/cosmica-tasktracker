@@ -1,4 +1,9 @@
+import { queryOptions, useMutation, useQueryClient, type QueryClient } from "@tanstack/react-query";
+import { toast } from "sonner";
+import { apiRequest } from "@/lib/api";
+import { parseDateString } from "@/lib/date";
 import type { TTask } from "@/lib/schemas/task";
+import { schedulesQueryKey } from "@/queries/schedules";
 import type {
     TaskFeedItem,
     TaskHistoryRange,
@@ -6,13 +11,6 @@ import type {
     TaskStatsRangeInput,
     UpdateTaskInput,
 } from "@/types/task";
-import { mutationOptions, queryOptions } from "@tanstack/react-query";
-import { apiFetch } from "@/lib/apiFetch";
-import { queryClient } from "./queryClient";
-import type { ApiResponse } from "@/types/api";
-import { getApiError } from "@/types/api";
-
-export type UpdateTaskPayload = UpdateTaskInput;
 
 interface TaskData {
     task: Partial<TTask>;
@@ -25,192 +23,82 @@ interface TasksData {
 
 type RawTaskResponse = Partial<TTask> &
     Partial<TaskFeedItem> & {
-        completed_at?: string | null;
-        canApplyToSchedule?: boolean;
-        canEdit?: boolean;
         can_apply_to_schedule?: boolean;
         can_edit?: boolean;
-        created_at?: string;
-        current_count?: number;
-        duration_minutes?: number | null;
-        is_required?: boolean;
-        priority_level?: string;
-        schedule_end_time?: string | null;
-        schedule_id?: string;
-        schedule_start_time?: string | null;
-        status_level?: string;
-        target_count?: number | null;
     };
+
+/** Day lists, for today or any other day. All of them live under `listing()`. */
+export interface TaskList {
+    feedItems: TaskFeedItem[];
+}
+
+interface TaskDetail {
+    task: TTask;
+}
+
+const SELF = "me";
 
 export const TasksQueryKeys = {
     all: () => ["tasks"] as const,
+    everyTask: () => [...TasksQueryKeys.all(), "every"] as const,
+
     listing: () => [...TasksQueryKeys.all(), "listing"] as const,
-    today: () => [...TasksQueryKeys.listing(), "today"] as const,
-    byDate: (date: string) => [...TasksQueryKeys.listing(), "day", date] as const,
-    history: () => [...TasksQueryKeys.listing(), "history"] as const,
+    today: (ownerId: string | null = null) =>
+        [...TasksQueryKeys.listing(), "today", ownerId ?? SELF] as const,
+    byDate: (date: string, ownerId: string | null = null) =>
+        [...TasksQueryKeys.listing(), "day", ownerId ?? SELF, date] as const,
 
     detail: () => [...TasksQueryKeys.all(), "detail"] as const,
-    byId: (id: string) => [...TasksQueryKeys.detail(), "byId", id] as const,
+    byId: (id: string) => [...TasksQueryKeys.detail(), id] as const,
 
-    progress: () => [...TasksQueryKeys.all(), "progress"] as const,
-    progressByDate: (date: string) => [...TasksQueryKeys.progress(), date] as const,
+    history: () => [...TasksQueryKeys.all(), "history"] as const,
+    historyRange: (range: TaskStatsRangeInput, ownerId: string | null = null) =>
+        [...TasksQueryKeys.history(), ownerId ?? SELF, range.from, range.to] as const,
+
+    metrics: () => [...TasksQueryKeys.all(), "metrics"] as const,
+    metricsRange: (range: TaskStatsRangeInput, ownerId: string | null = null) =>
+        [...TasksQueryKeys.metrics(), ownerId ?? SELF, range.from, range.to] as const,
+
+    updates: () => [...TasksQueryKeys.all(), "update"] as const,
+    updateOf: (id: string) => [...TasksQueryKeys.updates(), id] as const,
 } as const;
 
-export interface DayProgress {
-    date: string;
-    total: number;
-    completed: number;
-    pending: number;
-    skipped: number;
-    failed: number;
-    in_progress: number;
-    percentage: number;
-}
-
-interface DayProgressData {
-    progress: DayProgress;
-}
-
-interface TaskHistoryData {
-    history: TaskHistoryRange;
-}
-
-interface TaskMetricsData {
-    metrics: TaskMetricsRange;
-}
-
 export const getTasksOpts = queryOptions({
-    queryKey: TasksQueryKeys.all(),
+    queryKey: TasksQueryKeys.everyTask(),
     queryFn: getTasks,
 });
 
-export const getTodayTasksOpts = queryOptions({
-    queryKey: TasksQueryKeys.today(),
-    queryFn: getTodayTasks,
-    staleTime: 15 * 60 * 1000, // 15 minutes
-});
-
-export const getTodayProgressOpts = queryOptions({
-    queryKey: TasksQueryKeys.progressByDate("today"),
-    queryFn: getTodayProgress,
-    staleTime: 60 * 1000,
-});
-
-export function getSharedTodayTasksOpts(ownerUserId: string) {
+export function getTodayTasksOpts(ownerId: string | null = null) {
     return queryOptions({
-        queryKey: [...TasksQueryKeys.today(), "shared", ownerUserId] as const,
-        queryFn: () => getSharedTodayTasks(ownerUserId),
-        enabled: ownerUserId.length > 0,
+        queryKey: TasksQueryKeys.today(ownerId),
+        queryFn: () => getTaskList("/api/v1/tasks/today", { owner_user_id: ownerId }),
+        staleTime: 60 * 1000,
     });
 }
 
-export async function getSharedTodayTasks(ownerUserId: string) {
-    const params = new URLSearchParams({ owner_user_id: ownerUserId });
-    const response = await apiFetch(`/api/v1/tasks/today?${params.toString()}`, {
-        method: "GET",
-        credentials: "include",
-    });
-    const data = (await response.json()) as ApiResponse<TasksData>;
-    if (!response.ok) {
-        throw new Error(getApiError(data, "Error al obtener tareas compartidas"));
-    }
-    const rawTasks = data.data?.tasks ?? [];
-    const tasks: TTask[] = rawTasks.map(hydrateTask);
-    const feedItems: TaskFeedItem[] = rawTasks.map(toTaskFeedItem);
-    return { feedItems, tasks };
-}
-
-export function getDayTasksOpts(date: string) {
+export function getDayTasksOpts(date: string, ownerId: string | null = null) {
     return queryOptions({
-        queryKey: TasksQueryKeys.byDate(date),
-        queryFn: () => getDayTasks(date),
+        queryKey: TasksQueryKeys.byDate(date, ownerId),
+        queryFn: () => getTaskList("/api/v1/tasks/day", { date, owner_user_id: ownerId }),
         staleTime: 60 * 1000,
         enabled: date.length > 0,
     });
 }
 
-export async function getDayTasks(date: string) {
-    const params = new URLSearchParams({ date });
-    const response = await apiFetch(`/api/v1/tasks/day?${params.toString()}`, {
-        method: "GET",
-        credentials: "include",
-    });
-    const data = (await response.json()) as ApiResponse<TasksData>;
-    if (!response.ok) {
-        throw new Error(getApiError(data, "Error al obtener tareas del día"));
-    }
-    const rawTasks = data.data?.tasks ?? [];
-    const feedItems: TaskFeedItem[] = rawTasks.map(toTaskFeedItem);
-    return { feedItems, date: data.data?.date ?? date };
-}
-
-export function getTaskHistoryOpts(range: TaskStatsRangeInput) {
+export function getTaskHistoryOpts(range: TaskStatsRangeInput, ownerId: string | null = null) {
     return queryOptions({
-        queryKey: [...TasksQueryKeys.history(), range.from, range.to] as const,
-        queryFn: () => getTaskHistory(range),
+        queryKey: TasksQueryKeys.historyRange(range, ownerId),
+        queryFn: () => getTaskHistory(range, ownerId),
         staleTime: 60 * 1000,
     });
 }
 
-export function getTaskMetricsOpts(range: TaskStatsRangeInput) {
+export function getTaskMetricsOpts(range: TaskStatsRangeInput, ownerId: string | null = null) {
     return queryOptions({
-        queryKey: [...TasksQueryKeys.progress(), "metrics", range.from, range.to] as const,
-        queryFn: () => getTaskMetrics(range),
+        queryKey: TasksQueryKeys.metricsRange(range, ownerId),
+        queryFn: () => getTaskMetrics(range, ownerId),
         staleTime: 60 * 1000,
     });
-}
-
-export async function getTodayProgress(): Promise<DayProgress> {
-    const response = await apiFetch("/api/v1/tasks/progress", {
-        method: "GET",
-        credentials: "include",
-    });
-    const data = (await response.json()) as ApiResponse<DayProgressData>;
-    if (!response.ok) {
-        throw new Error(getApiError(data, "Error al obtener progreso"));
-    }
-    if (!data.data?.progress) {
-        throw new Error("La respuesta no incluyó el progreso");
-    }
-    return data.data.progress;
-}
-
-export async function getTaskHistory(range: TaskStatsRangeInput): Promise<TaskHistoryRange> {
-    const params = new URLSearchParams({
-        from: range.from,
-        to: range.to,
-    });
-    const response = await apiFetch(`/api/v1/tasks/history?${params.toString()}`, {
-        method: "GET",
-        credentials: "include",
-    });
-    const data = (await response.json()) as ApiResponse<TaskHistoryData>;
-    if (!response.ok) {
-        throw new Error(getApiError(data, "Error al obtener historial"));
-    }
-    if (!data.data?.history) {
-        throw new Error("La respuesta no incluyó el historial");
-    }
-    return data.data.history;
-}
-
-export async function getTaskMetrics(range: TaskStatsRangeInput): Promise<TaskMetricsRange> {
-    const params = new URLSearchParams({
-        from: range.from,
-        to: range.to,
-    });
-    const response = await apiFetch(`/api/v1/tasks/metrics?${params.toString()}`, {
-        method: "GET",
-        credentials: "include",
-    });
-    const data = (await response.json()) as ApiResponse<TaskMetricsData>;
-    if (!response.ok) {
-        throw new Error(getApiError(data, "Error al obtener métricas"));
-    }
-    if (!data.data?.metrics) {
-        throw new Error("La respuesta no incluyó las métricas");
-    }
-    return data.data.metrics;
 }
 
 export function getTaskByIdOpts(taskId: string) {
@@ -221,317 +109,162 @@ export function getTaskByIdOpts(taskId: string) {
     });
 }
 
-export async function getTasks() {
-    const response = await apiFetch("/api/v1/tasks", {
-        method: "GET",
-        credentials: "include",
+async function getTaskList(
+    path: string,
+    query: Record<string, string | null>,
+): Promise<TaskList> {
+    const data = await apiRequest<TasksData>(path, {
+        query,
+        fallback: "Error al obtener tareas",
     });
-    const data = (await response.json()) as ApiResponse<TasksData>;
-    if (!response.ok) {
-        throw new Error(getApiError(data, "Error al obtener tareas"));
-    }
-    let tasks: TTask[] = data.data?.tasks ? data.data.tasks.map(hydrateTask) : [];
-
-    return { tasks };
+    return { feedItems: (data.tasks ?? []).map(toTaskFeedItem) };
 }
 
-export async function getTodayTasks() {
-    const response = await apiFetch("/api/v1/tasks/today", {
-        method: "GET",
-        credentials: "include",
+async function getTaskHistory(range: TaskStatsRangeInput, ownerId: string | null) {
+    const data = await apiRequest<{ history: TaskHistoryRange }>("/api/v1/tasks/history", {
+        query: { from: range.from, to: range.to, owner_user_id: ownerId },
+        fallback: "Error al obtener historial",
     });
-    const data = (await response.json()) as ApiResponse<TasksData>;
-    if (!response.ok) {
-        throw new Error(getApiError(data, "Error al obtener tareas"));
+    if (!data.history) {
+        throw new Error("La respuesta no incluyó el historial");
     }
-    const rawTasks = data.data?.tasks ?? [];
-    const tasks: TTask[] = rawTasks.map(hydrateTask);
-    const feedItems: TaskFeedItem[] = rawTasks.map(toTaskFeedItem);
-
-    return { feedItems, tasks };
+    return data.history;
 }
 
-export async function getTaskById(taskId: string) {
-    const response = await apiFetch(`/api/v1/tasks/${taskId}`, {
-        method: "GET",
-        credentials: "include",
+async function getTaskMetrics(range: TaskStatsRangeInput, ownerId: string | null) {
+    const data = await apiRequest<{ metrics: TaskMetricsRange }>("/api/v1/tasks/metrics", {
+        query: { from: range.from, to: range.to, owner_user_id: ownerId },
+        fallback: "Error al obtener métricas",
     });
-    const data = (await response.json()) as ApiResponse<TaskData>;
-    if (!response.ok) {
-        throw new Error(getApiError(data, "Error al obtener la tarea"));
+    if (!data.metrics) {
+        throw new Error("La respuesta no incluyó las métricas");
     }
+    return data.metrics;
+}
 
-    if (!data.data?.task) {
+async function getTasks() {
+    const data = await apiRequest<TasksData>("/api/v1/tasks", {
+        fallback: "Error al obtener tareas",
+    });
+    return { tasks: (data.tasks ?? []).map(hydrateTask) };
+}
+
+async function getTaskById(taskId: string): Promise<TaskDetail> {
+    const data = await apiRequest<TaskData>(`/api/v1/tasks/${taskId}`, {
+        fallback: "Error al obtener la tarea",
+    });
+    if (!data.task) {
         throw new Error("La respuesta no incluyó la tarea");
     }
-
-    return { task: hydrateTask(data.data.task) };
+    return { task: hydrateTask(data.task) };
 }
 
-// Mutations
-export const markAsCompletedOpts = mutationOptions({
-    mutationFn: markTaskAsCompleted,
-    onSuccess: (_, variables) => {
-        const { taskId } = variables;
+async function updateTask(taskId: string, changes: UpdateTaskInput): Promise<TaskDetail> {
+    const data = await apiRequest<TaskData>(`/api/v1/tasks/${taskId}`, {
+        method: "PUT",
+        body: changes,
+        fallback: "Error al actualizar tarea",
+    });
+    if (!data.task) {
+        throw new Error("La respuesta no incluyó la tarea");
+    }
+    return { task: hydrateTask(data.task) };
+}
 
-        queryClient.invalidateQueries({
-            queryKey: TasksQueryKeys.today(),
-        });
-        queryClient.invalidateQueries({
-            queryKey: TasksQueryKeys.history(),
-        });
-        queryClient.invalidateQueries({
-            queryKey: TasksQueryKeys.byId(taskId),
-        });
-        queryClient.invalidateQueries({
-            queryKey: TasksQueryKeys.progress(),
-        });
-    },
-})
+/**
+ * Updates one task. Changes show at once in every cached list and in the
+ * detail, requests for the same task run one after another, and a failed
+ * request restores the previous values. Lists are read again only after the
+ * last pending update, so a slow response cannot undo a newer tap.
+ */
+export function useUpdateTask(taskId: string) {
+    const queryClient = useQueryClient();
 
-export function useCompleteTask() {
-    return {
-        mutationFn: markTaskAsCompleted,
-        onMutate: async ({ taskId }: { taskId: string }) => {
-            await queryClient.cancelQueries({ queryKey: TasksQueryKeys.today() });
-            const previous = queryClient.getQueryData<Awaited<ReturnType<typeof getTodayTasks>>>(
-                TasksQueryKeys.today(),
-            );
+    return useMutation({
+        mutationKey: TasksQueryKeys.updateOf(taskId),
+        scope: { id: `task-update:${taskId}` },
+        mutationFn: (changes: UpdateTaskInput) => updateTask(taskId, changes),
+        onMutate: async (changes) => {
+            await Promise.all([
+                queryClient.cancelQueries({ queryKey: TasksQueryKeys.listing() }),
+                queryClient.cancelQueries({ queryKey: TasksQueryKeys.byId(taskId) }),
+            ]);
+            const previousItem = findListItem(queryClient, taskId);
+            const previousDetail = queryClient.getQueryData<TaskDetail>(TasksQueryKeys.byId(taskId));
 
-            if (previous) {
-                queryClient.setQueryData(TasksQueryKeys.today(), {
-                    ...previous,
-                    feedItems: previous.feedItems.map((task) =>
-                        task.id === taskId
-                            ? {
-                                  ...task,
-                                  completed_at: new Date().toISOString(),
-                                  status_level: "completed" as const,
-                              }
-                            : task,
-                    ),
-                    tasks: previous.tasks.map((task) =>
-                        task.id === taskId
-                            ? {
-                                  ...task,
-                                  completedAt: new Date(),
-                                  status: "completed" as const,
-                              }
-                            : task,
-                    ),
+            replaceListItem(queryClient, taskId, (item) => applyToItem(item, changes));
+            if (previousDetail) {
+                queryClient.setQueryData<TaskDetail>(TasksQueryKeys.byId(taskId), {
+                    task: applyToDetail(previousDetail.task, changes),
                 });
             }
-
-            return { previous };
+            return { previousItem, previousDetail };
         },
-        onError: (
-            _error: Error,
-            _variables: { taskId: string },
-            context: { previous?: Awaited<ReturnType<typeof getTodayTasks>> } | undefined,
-        ) => {
-            if (context?.previous) {
-                queryClient.setQueryData(TasksQueryKeys.today(), context.previous);
+        onError: (error, _changes, context) => {
+            const { previousItem, previousDetail } = context ?? {};
+            if (previousItem) {
+                replaceListItem(queryClient, taskId, () => previousItem);
+            }
+            if (previousDetail) {
+                queryClient.setQueryData(TasksQueryKeys.byId(taskId), previousDetail);
+            }
+            toast.error(error.message || "No se pudo actualizar la misión.");
+        },
+        onSuccess: (detail, changes) => {
+            if (queryClient.isMutating({ mutationKey: TasksQueryKeys.updateOf(taskId) }) === 1) {
+                queryClient.setQueryData(TasksQueryKeys.byId(taskId), detail);
+            }
+            if (changes.apply_to_schedule) {
+                void queryClient.invalidateQueries({ queryKey: schedulesQueryKey });
             }
         },
-        onSettled: (_data: unknown, _error: Error | null, variables: { taskId: string }) => {
-            void queryClient.invalidateQueries({ queryKey: TasksQueryKeys.today() });
-            void queryClient.invalidateQueries({ queryKey: TasksQueryKeys.byId(variables.taskId) });
-            void queryClient.invalidateQueries({ queryKey: TasksQueryKeys.history() });
-            void queryClient.invalidateQueries({ queryKey: TasksQueryKeys.progress() });
+        onSettled: () => {
+            if (queryClient.isMutating({ mutationKey: TasksQueryKeys.updates() }) === 1) {
+                void queryClient.invalidateQueries({ queryKey: TasksQueryKeys.all() });
+            }
         },
-    };
-}
-export async function markTaskAsCompleted({ taskId }: { taskId: string }) {
-    const response = await apiFetch(`/api/v1/tasks/${taskId}`, {
-        method: "PUT",
-        credentials: "include",
-        headers: {
-            "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-            status: "completed",
-        }),
     });
-    const data = (await response.json()) as ApiResponse<TaskData>;
-    if (!response.ok) {
-        throw new Error(getApiError(data, "Error al marcar tarea como completada"));
-    }
-    return data;
 }
 
-export interface IncrementTaskCountInput {
-    taskId: string;
-    nextCount: number;
-    targetCount?: number | null;
+function findListItem(queryClient: QueryClient, taskId: string) {
+    return queryClient
+        .getQueriesData<TaskList>({ queryKey: TasksQueryKeys.listing() })
+        .flatMap(([, list]) => list?.feedItems ?? [])
+        .find((item) => item.id === taskId);
 }
 
-export async function incrementTaskCount({
-    taskId,
-    nextCount,
-    targetCount,
-}: IncrementTaskCountInput) {
-    const safeNext = Math.max(0, Math.floor(Number.isFinite(nextCount) ? nextCount : 0));
-    const reachesTarget =
-        typeof targetCount === "number" && targetCount > 0 && safeNext >= targetCount;
-    const body: Record<string, unknown> = {
-        currentCount: reachesTarget && typeof targetCount === "number" ? targetCount : safeNext,
-    };
-    if (reachesTarget) {
-        body.status = "completed";
-    }
-    const response = await apiFetch(`/api/v1/tasks/${taskId}`, {
-        method: "PUT",
-        credentials: "include",
-        headers: {
-            "Content-Type": "application/json",
-        },
-        body: JSON.stringify(body),
-    });
-    const data = (await response.json()) as ApiResponse<TaskData>;
-    if (!response.ok) {
-        throw new Error(getApiError(data, "No se pudo actualizar el contador"));
-    }
-    return data;
+function replaceListItem(
+    queryClient: QueryClient,
+    taskId: string,
+    replace: (item: TaskFeedItem) => TaskFeedItem,
+) {
+    queryClient.setQueriesData<TaskList>({ queryKey: TasksQueryKeys.listing() }, (list) =>
+        list
+            ? {
+                  ...list,
+                  feedItems: list.feedItems.map((item) => (item.id === taskId ? replace(item) : item)),
+              }
+            : list,
+    );
 }
 
-export function useIncrementTaskCount() {
+function applyToItem(item: TaskFeedItem, changes: UpdateTaskInput): TaskFeedItem {
     return {
-        mutationFn: incrementTaskCount,
-        onMutate: async ({ taskId, nextCount, targetCount }: IncrementTaskCountInput) => {
-            await queryClient.cancelQueries({ queryKey: TasksQueryKeys.today() });
-            const previous = queryClient.getQueryData<Awaited<ReturnType<typeof getTodayTasks>>>(
-                TasksQueryKeys.today(),
-            );
-            const safeNext = Math.max(0, Math.floor(nextCount));
-            const reachesTarget =
-                typeof targetCount === "number" && targetCount > 0 && safeNext >= targetCount;
-            const clampedCount =
-                reachesTarget && typeof targetCount === "number" ? targetCount : safeNext;
-
-            if (previous) {
-                queryClient.setQueryData(TasksQueryKeys.today(), {
-                    ...previous,
-                    feedItems: previous.feedItems.map((task) =>
-                        task.id === taskId
-                            ? {
-                                  ...task,
-                                  current_count: clampedCount,
-                                  status_level: reachesTarget
-                                      ? ("completed" as const)
-                                      : task.status_level,
-                                  completed_at: reachesTarget
-                                      ? new Date().toISOString()
-                                      : task.completed_at,
-                              }
-                            : task,
-                    ),
-                    tasks: previous.tasks.map((task) =>
-                        task.id === taskId
-                            ? {
-                                  ...task,
-                                  currentCount: clampedCount,
-                                  status: reachesTarget ? ("completed" as const) : task.status,
-                                  completedAt: reachesTarget ? new Date() : task.completedAt,
-                              }
-                            : task,
-                    ),
-                });
-            }
-
-            return { previous };
-        },
-        onError: (
-            _error: Error,
-            _variables: IncrementTaskCountInput,
-            context: { previous?: Awaited<ReturnType<typeof getTodayTasks>> } | undefined,
-        ) => {
-            if (context?.previous) {
-                queryClient.setQueryData(TasksQueryKeys.today(), context.previous);
-            }
-        },
-        onSettled: (_data: unknown, _error: Error | null, variables: IncrementTaskCountInput) => {
-            void queryClient.invalidateQueries({ queryKey: TasksQueryKeys.today() });
-            void queryClient.invalidateQueries({ queryKey: TasksQueryKeys.byId(variables.taskId) });
-            void queryClient.invalidateQueries({ queryKey: TasksQueryKeys.history() });
-            void queryClient.invalidateQueries({ queryKey: TasksQueryKeys.progress() });
-        },
+        ...item,
+        status_level: changes.status ?? item.status_level,
+        current_count: changes.currentCount ?? item.current_count,
+        title: changes.title ?? item.title,
+        description: changes.description ?? item.description,
     };
 }
 
-export const updateTaskOpts = mutationOptions({
-    mutationFn: updateTask,
-    onSuccess: (data, variables) => {
-        if (!data.data?.task) {
-            return;
-        }
-
-        const updatedTask = hydrateTask(data.data.task);
-
-        queryClient.setQueryData(TasksQueryKeys.byId(variables.taskId), { task: updatedTask });
-        queryClient.invalidateQueries({
-            queryKey: TasksQueryKeys.today(),
-        });
-        queryClient.invalidateQueries({
-            queryKey: TasksQueryKeys.all(),
-        });
-        queryClient.invalidateQueries({
-            queryKey: TasksQueryKeys.history(),
-        });
-        queryClient.invalidateQueries({
-            queryKey: TasksQueryKeys.progress(),
-        });
-    },
-});
-
-export async function updateTask({
-    actualEnd,
-    actualStart,
-    apply_to_schedule,
-    currentCount,
-    date,
-    description,
-    duration_minutes,
-    frequency,
-    is_required,
-    notes,
-    priority_level,
-    schedule_end_time,
-    schedule_start_time,
-    status,
-    targetCount,
-    taskId,
-    title,
-}: UpdateTaskPayload) {
-    const response = await apiFetch(`/api/v1/tasks/${taskId}`, {
-        method: "PUT",
-        credentials: "include",
-        headers: {
-            "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-            actualEnd,
-            actualStart,
-            apply_to_schedule,
-            currentCount,
-            date,
-            description,
-            duration_minutes,
-            frequency,
-            is_required,
-            notes,
-            priority_level,
-            schedule_end_time,
-            schedule_start_time,
-            status,
-            targetCount,
-            title,
-        }),
-    });
-    const data = (await response.json()) as ApiResponse<TaskData>;
-    if (!response.ok) {
-        throw new Error(getApiError(data, "Error al actualizar tarea"));
-    }
-    return data;
+function applyToDetail(task: TTask, changes: UpdateTaskInput): TTask {
+    return {
+        ...task,
+        status: changes.status ?? task.status,
+        currentCount: changes.currentCount ?? task.currentCount,
+        notes: changes.notes ?? task.notes,
+    };
 }
 
 export function hydrateTask(task: Partial<TTask>): TTask {
@@ -539,8 +272,6 @@ export function hydrateTask(task: Partial<TTask>): TTask {
     const date = raw.date ?? new Date().toISOString();
     const createdAt = raw.createdAt ?? raw.created_at ?? new Date().toISOString();
     const updatedAt = raw.updatedAt ?? createdAt;
-    const startTime = raw.startTime ?? timeStringToDate(raw.schedule_start_time);
-    const endTime = raw.endTime ?? timeStringToDate(raw.schedule_end_time);
 
     return {
         ...task,
@@ -550,9 +281,9 @@ export function hydrateTask(task: Partial<TTask>): TTask {
         description: raw.description ?? null,
         priority: raw.priority ?? (raw.priority_level as TTask["priority"]) ?? "medium",
         status: raw.status ?? (raw.status_level as TTask["status"]) ?? "pending",
-        date: new Date(date),
-        startTime: startTime ? new Date(startTime) : null,
-        endTime: endTime ? new Date(endTime) : null,
+        date: parseDateString(String(date).slice(0, 10)),
+        startTime: timeStringToDate(raw.schedule_start_time ?? wallClock(raw.startTime)),
+        endTime: timeStringToDate(raw.schedule_end_time ?? wallClock(raw.endTime)),
         startDate: task.startDate ? new Date(task.startDate) : null,
         endDate: task.endDate ? new Date(task.endDate) : null,
         completedAt: raw.completedAt ? new Date(raw.completedAt) : raw.completed_at ? new Date(raw.completed_at) : null,
@@ -562,11 +293,12 @@ export function hydrateTask(task: Partial<TTask>): TTask {
         targetCount: raw.targetCount ?? raw.target_count ?? null,
         notes: task.notes ?? null,
         frequency: task.frequency ?? null,
+        frequencyConfig: task.frequencyConfig ?? raw.frequency_config ?? null,
         category: task.category ?? null,
         isRequired: task.isRequired ?? task.required ?? raw.is_required ?? false,
         required: task.required ?? task.isRequired ?? raw.is_required ?? false,
-        canEdit: raw.canEdit ?? raw.can_edit ?? true,
-        canApplyToSchedule: raw.canApplyToSchedule ?? raw.can_apply_to_schedule ?? true,
+        canEdit: raw.canEdit ?? raw.can_edit ?? false,
+        canApplyToSchedule: raw.canApplyToSchedule ?? raw.can_apply_to_schedule ?? false,
         duration: task.duration ?? raw.duration_minutes ?? null,
         createdAt: new Date(createdAt),
         updatedAt: new Date(updatedAt),
@@ -575,11 +307,13 @@ export function hydrateTask(task: Partial<TTask>): TTask {
 
 function toTaskFeedItem(task: RawTaskResponse): TaskFeedItem {
     return {
+        category: task.category ?? null,
         completed_at: task.completed_at ?? (task.completedAt ? task.completedAt.toISOString() : null),
         created_at: task.created_at ?? task.createdAt?.toISOString() ?? new Date().toISOString(),
         current_count: task.current_count ?? task.currentCount ?? 0,
         description: task.description ?? "",
         duration_minutes: task.duration_minutes ?? task.duration ?? null,
+        frequency_config: task.frequency_config ?? task.frequencyConfig ?? null,
         id: task.id ?? "",
         is_required: task.is_required ?? task.isRequired ?? task.required ?? false,
         priority_level: (task.priority_level ?? task.priority ?? "medium") as TaskFeedItem["priority_level"],
@@ -590,6 +324,11 @@ function toTaskFeedItem(task: RawTaskResponse): TaskFeedItem {
         target_count: task.target_count ?? task.targetCount ?? null,
         title: task.title ?? "",
     };
+}
+
+/** The server sends schedule times as a clock reading labelled UTC: "2026-12-21T22:15:00Z" is 22:15. */
+function wallClock(value: unknown) {
+    return typeof value === "string" ? value.slice(11, 16) : null;
 }
 
 function timeStringToDate(value: string | null | undefined) {

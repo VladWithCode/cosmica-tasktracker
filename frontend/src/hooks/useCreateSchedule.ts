@@ -13,7 +13,6 @@ export function useCreateSchedule() {
         mutationFn: (payload: CreateScheduleInput) => createSchedule(payload),
         onSuccess: async () => {
             await queryClient.invalidateQueries({ queryKey: TasksQueryKeys.all() });
-            await queryClient.invalidateQueries({ queryKey: TasksQueryKeys.today() });
             toast.success("Rutina creada");
             void router.navigate({ to: "/tasks" });
         },

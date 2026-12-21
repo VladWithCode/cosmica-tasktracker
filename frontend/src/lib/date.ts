@@ -1,10 +1,15 @@
 /**
- * Local-calendar date helpers.
+ * Calendar date helpers.
  *
- * Every date string in the app is `YYYY-MM-DD` interpreted in the user's local
- * timezone, never UTC. Parsing goes through local noon so that DST shifts and
- * negative UTC offsets cannot move a value onto the neighbouring calendar day.
+ * Every date string in the app is a plain `YYYY-MM-DD` calendar day. Parsing
+ * goes through local noon so that DST shifts and negative UTC offsets cannot
+ * move a value onto the neighbouring calendar day.
+ *
+ * "Today" and "now" follow the server's time zone, because the server decides
+ * which tasks belong to which day.
  */
+
+export const APP_TIME_ZONE = "America/Mexico_City";
 
 export function toDateString(date: Date): string {
     const y = date.getFullYear();
@@ -28,7 +33,38 @@ export function isValidDateString(value: unknown): value is string {
 }
 
 export function todayDateString(): string {
-    return toDateString(new Date());
+    return serverClock().date;
+}
+
+/** Minutes since midnight in the server's time zone. */
+export function currentMinutes(): number {
+    return serverClock().minutes;
+}
+
+/** Minutes since midnight for a "HH:MM" clock value. */
+export function minutesOfDay(clock: string): number {
+    const [hours, minutes] = clock.split(":").map(Number);
+    return (hours ?? 0) * 60 + (minutes ?? 0);
+}
+
+const serverClockFormat = new Intl.DateTimeFormat("en-US", {
+    timeZone: APP_TIME_ZONE,
+    hourCycle: "h23",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+});
+
+function serverClock() {
+    const parts = Object.fromEntries(
+        serverClockFormat.formatToParts(new Date()).map((part) => [part.type, part.value]),
+    );
+    return {
+        date: `${parts.year}-${parts.month}-${parts.day}`,
+        minutes: Number(parts.hour) * 60 + Number(parts.minute),
+    };
 }
 
 /** Step a date string by whole days. Negative values step backwards. */
@@ -54,5 +90,14 @@ export function formatDayShort(value: string): string {
         weekday: "short",
         day: "2-digit",
         month: "short",
+    });
+}
+
+/** "jueves, 26 de agosto" */
+export function formatDayWithoutYear(value: string): string {
+    return parseDateString(value).toLocaleDateString("es-MX", {
+        weekday: "long",
+        day: "numeric",
+        month: "long",
     });
 }

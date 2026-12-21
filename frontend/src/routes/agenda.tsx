@@ -236,11 +236,7 @@ function QuickTaskDialog({
             return response.json();
         },
         onSuccess: async () => {
-            await Promise.all([
-                queryClient.invalidateQueries({ queryKey: TasksQueryKeys.byDate(selectedDate) }),
-                queryClient.invalidateQueries({ queryKey: TasksQueryKeys.history() }),
-                queryClient.invalidateQueries({ queryKey: TasksQueryKeys.progress() }),
-            ]);
+            await queryClient.invalidateQueries({ queryKey: TasksQueryKeys.all() });
             toast.success("Tarea creada");
             reset();
             onOpenChange(false);
@@ -346,7 +342,7 @@ function HourRow({ hour, tasks }: { hour: number; tasks: TaskFeedItem[] }) {
 
 function AgendaTaskCard({ task }: { task: TaskFeedItem }) {
     const isCompleted = task.status_level === "completed";
-    const isSkipped = task.status_level === "skipped";
+    const isSkipped = task.status_level === "skipped" || task.status_level === "dismissed";
     const isUrgent = task.priority_level === "urgent" || task.priority_level === "high";
 
     const timeRange = formatTimeRange(task.schedule_start_time, task.schedule_end_time);

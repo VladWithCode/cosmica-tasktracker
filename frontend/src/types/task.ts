@@ -3,7 +3,7 @@ import type { LegacyPriority, ScheduleFrequency } from "./schedule";
 /** Re-export as Priority for backward compat — includes legacy "high"/"low" for display. */
 export type Priority = LegacyPriority;
 
-export type TaskStatus = "pending" | "in_progress" | "completed" | "skipped" | "failed";
+export type TaskStatus = "pending" | "in_progress" | "completed" | "skipped" | "failed" | "dismissed";
 
 export interface Task {
     id: string;
@@ -26,6 +26,7 @@ export interface Task {
     targetCount: number | null;
     notes: string | null;
     frequency: ScheduleFrequency | null;
+    frequencyConfig?: Record<string, unknown> | null;
     category: string | null;
     required: boolean;
     isRequired: boolean;
@@ -36,11 +37,13 @@ export interface Task {
 }
 
 export interface TaskFeedItem {
+    category?: string | null;
     completed_at?: string | null;
     created_at: string;
     current_count: number;
     description?: string;
     duration_minutes?: number | null;
+    frequency_config?: Record<string, unknown> | null;
     id: string;
     is_required: boolean;
     priority_level: Priority;
@@ -59,6 +62,7 @@ export interface TaskHistoryDay {
     pending: number;
     skipped: number;
     failed: number;
+    dismissed: number;
     in_progress: number;
     percentage: number;
 }
@@ -82,8 +86,10 @@ export interface TaskMetricsRange {
     pending: number;
     skipped: number;
     failed: number;
+    dismissed: number;
     in_progress: number;
     percentage: number;
+    dismissal_rate: number;
     days_count: number;
     completions_count: number;
     active_days: number;
@@ -96,11 +102,15 @@ export interface TaskStatsRangeInput {
     to: string;
 }
 
+/**
+ * Send changed fields only. Without `apply_to_schedule` the server stores time,
+ * duration, priority, required and category as overrides for that day.
+ */
 export interface UpdateTaskInput {
     apply_to_schedule?: boolean;
     date?: string;
     status?: TaskStatus;
-    taskId: string;
+    category?: string;
     actualStart?: string;
     actualEnd?: string;
     currentCount?: number;

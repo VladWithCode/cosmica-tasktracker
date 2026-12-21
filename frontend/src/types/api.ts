@@ -8,5 +8,5 @@ export function getApiError<TData>(
     response: ApiResponse<TData>,
     fallbackMessage: string,
 ): string {
-    return response.error || response.message || fallbackMessage;
+    return response.message || response.error || fallbackMessage;
 }

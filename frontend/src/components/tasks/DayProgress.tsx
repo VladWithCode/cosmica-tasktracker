@@ -1,38 +1,17 @@
 import { useEffect, useRef } from "react";
-import { useQuery } from "@tanstack/react-query";
-import { Info } from "lucide-react";
 import { toast } from "sonner";
+import { summarizeDay } from "@/lib/tasks";
 import { cn } from "@/lib/utils";
-import { getTodayProgressOpts } from "@/queries/tasks";
+import type { TaskFeedItem } from "@/types/task";
 
-export function DayProgress() {
-    const { data, isError, isLoading } = useQuery(getTodayProgressOpts);
-    const isCompleteDay = !!data && data.total > 0 && data.completed === data.total;
-    useDailyQuestClearedNotice(data ? isCompleteDay : null);
+export function DayProgress({ tasks }: { tasks: TaskFeedItem[] }) {
+    const day = summarizeDay(tasks);
+    const isCompleteDay = day.total > 0 && day.completed === day.total;
+    useDailyQuestClearedNotice(isCompleteDay);
 
-    if (isLoading) {
-        return (
-            <div className="mb-5 space-y-3" role="status" aria-label="Cargando progreso">
-                <div className="h-8 w-40 animate-pulse rounded-sm bg-muted" />
-                <div className="h-2 animate-pulse rounded-sm bg-muted" />
-            </div>
-        );
-    }
-
-    if (isError || !data) {
-        return (
-            <div className="mb-5 flex items-center gap-3 text-muted-foreground" role="status">
-                <Info aria-hidden className="size-4" />
-                <p className="text-sm">No se pudo cargar el progreso de la misión diaria.</p>
-            </div>
-        );
-    }
-
-    if (data.total === 0) {
+    if (day.total === 0) {
         return null;
     }
-
-    const percentage = clampPercentage(data.percentage);
 
     return (
         <section aria-label="Progreso de la misión diaria" className="mb-5">
@@ -42,8 +21,8 @@ export function DayProgress() {
                         Progreso
                     </p>
                     <p className="mt-1 text-2xl font-bold tabular-nums text-foreground">
-                        {data.completed}
-                        <span className="text-muted-foreground">/{data.total}</span>
+                        {day.completed}
+                        <span className="text-muted-foreground">/{day.total}</span>
                         <span className="ml-2 text-sm font-semibold text-muted-foreground">
                             completadas
                         </span>
@@ -55,14 +34,14 @@ export function DayProgress() {
                         isCompleteDay ? "text-success" : "text-primary-text",
                     )}
                 >
-                    {formatPercentage(percentage)}%
+                    {day.percentage}%
                 </span>
             </div>
             <div
                 aria-label="Progreso de la misión diaria"
                 aria-valuemax={100}
                 aria-valuemin={0}
-                aria-valuenow={percentage}
+                aria-valuenow={day.percentage}
                 className="mt-3 h-2 overflow-hidden rounded-sm bg-muted"
                 role="progressbar"
             >
@@ -73,14 +52,20 @@ export function DayProgress() {
                             ? "bg-success [--glow:var(--success)] shadow-glow-sm"
                             : "bg-gradient-to-r from-primary to-glow shadow-glow-sm",
                     )}
-                    style={{ transform: `scaleX(${percentage / 100})` }}
+                    style={{ transform: `scaleX(${day.percentage / 100})` }}
                 />
             </div>
             <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted-foreground">
-                {data.pending > 0 ? <span>{data.pending} pendientes</span> : null}
-                {data.in_progress > 0 ? <span>{data.in_progress} en curso</span> : null}
-                {data.skipped > 0 ? <span className="text-destructive">{data.skipped} omitidas</span> : null}
-                {data.failed > 0 ? <span className="text-destructive">{data.failed} fallidas</span> : null}
+                {day.required > 0 ? (
+                    <span className="font-semibold text-foreground">
+                        Obligatorias {day.requiredCompleted}/{day.required}
+                    </span>
+                ) : null}
+                {day.pending > 0 ? <span>{day.pending} pendientes</span> : null}
+                {day.in_progress > 0 ? <span>{day.in_progress} en curso</span> : null}
+                {day.skipped > 0 ? <span className="text-destructive">{day.skipped} omitidas</span> : null}
+                {day.failed > 0 ? <span className="text-destructive">{day.failed} fallidas</span> : null}
+                {day.dismissed > 0 ? <span>{day.dismissed} descartadas</span> : null}
                 {isCompleteDay ? (
                     <span className="font-semibold text-success">Misión diaria completada.</span>
                 ) : null}
@@ -89,33 +74,13 @@ export function DayProgress() {
     );
 }
 
-function useDailyQuestClearedNotice(isCompleteDay: boolean | null) {
-    const previous = useRef<boolean | null>(null);
+function useDailyQuestClearedNotice(isCompleteDay: boolean) {
+    const previous = useRef(isCompleteDay);
 
     useEffect(() => {
-        if (isCompleteDay === null) {
-            return;
-        }
-        if (previous.current === false && isCompleteDay) {
+        if (!previous.current && isCompleteDay) {
             toast.success("Misión diaria completada. Buen trabajo, Jugador.");
         }
         previous.current = isCompleteDay;
     }, [isCompleteDay]);
-}
-
-function clampPercentage(value: number) {
-    if (!Number.isFinite(value)) {
-        return 0;
-    }
-    if (value < 0) {
-        return 0;
-    }
-    if (value > 100) {
-        return 100;
-    }
-    return value;
-}
-
-function formatPercentage(value: number) {
-    return Number.isInteger(value) ? value.toString() : value.toFixed(1);
 }

@@ -1,5 +1,6 @@
 import { useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
+import { addDays, todayDateString } from "@/lib/date";
 import { getTaskHistoryOpts, getTaskMetricsOpts } from "@/queries/tasks";
 import type { TaskHistoryDay, TaskStatsRangeInput } from "@/types/task";
 
@@ -11,6 +12,7 @@ export interface DailyStat {
     pending: number;
     skipped: number;
     failed: number;
+    dismissed: number;
     inProgress: number;
     completionPercent: number;
 }
@@ -28,6 +30,7 @@ export interface WeeklyStats {
     dailyStats: DailyStat[];
     daysCount: number;
     failed: number;
+    dismissed: number;
     from: string;
     inProgress: number;
     pending: number;
@@ -57,6 +60,7 @@ export function useWeeklyStats() {
             dailyStats: historyQuery.data.days.map(toDailyStat),
             daysCount: metricsQuery.data.days_count,
             failed: metricsQuery.data.failed,
+            dismissed: metricsQuery.data.dismissed,
             from: metricsQuery.data.from,
             inProgress: metricsQuery.data.in_progress,
             pending: metricsQuery.data.pending,
@@ -80,14 +84,8 @@ export function useWeeklyStats() {
 }
 
 function getDefaultStatsRange(): TaskStatsRangeInput {
-    const to = toDateOnly(new Date());
-    const fromDate = new Date();
-    fromDate.setDate(fromDate.getDate() - 6);
-
-    return {
-        from: toDateOnly(fromDate),
-        to,
-    };
+    const to = todayDateString();
+    return { from: addDays(to, -6), to };
 }
 
 function toDailyStat(day: TaskHistoryDay): DailyStat {
@@ -99,16 +97,10 @@ function toDailyStat(day: TaskHistoryDay): DailyStat {
         pending: day.pending,
         skipped: day.skipped,
         failed: day.failed,
+        dismissed: day.dismissed,
         inProgress: day.in_progress,
         completionPercent: day.percentage,
     };
-}
-
-function toDateOnly(date: Date) {
-    const year = date.getFullYear();
-    const month = String(date.getMonth() + 1).padStart(2, "0");
-    const day = String(date.getDate()).padStart(2, "0");
-    return `${year}-${month}-${day}`;
 }
 
 function parseDateOnly(value: string) {
