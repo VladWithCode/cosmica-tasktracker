@@ -2,7 +2,7 @@
 
 Branch: `feat/redesign`
 Started: 2026-10-30
-Status: Phases 1–3b complete; phase 4 next, after the user's review of 3b
+Status: Phases 1–4 complete; phase 5 in progress
 
 This document is the source of truth for the redesign. It records the design
 decisions, the reasons behind them, and the order of work. Update the progress
@@ -578,8 +578,17 @@ commit.
       `services/tasks`, `types/task-config`.
       Left for later phases: pass `ownerSwitcher` on Itinerario, Habilidades
       and Estado, and make `/shared/$userId` select the ally.
-- [ ] **Phase 4 – Task flows.** `/tasks/new` (`TaskNewPage`),
+- [x] **Phase 4 – Task flows.** `/tasks/new` (`TaskNewPage`),
       `/tasks/$id` (`TaskDetailPage`). Features: handoff section 4.2.
+      Done 2026-12-21: one create form for one-day tasks and routines
+      (`TaskForm`, rules in `lib/schemas/taskForm.ts`), with time and goal as
+      separate choices, "Para" for allies and the day in view as default.
+      Detail: one-tap status and counter, notes saved on blur, edit form in
+      its own window ("Solo este día" / "Toda la habilidad"), "Abandonar
+      misión" for one-day tasks only. The date can be edited only on one-day
+      tasks: moving a routine's task would make the server create it again.
+      Shared pieces: `SystemDialog`, `ConfirmDialog`, `system/Field.tsx`, and
+      `Button` in console style (`size="touch"` for 44 px).
 - [ ] **Phase 5 – Agenda and notes.** `/agenda`, `DayCalendar`,
       `AgendaCalendar`, `/notes/*`, `NoteCard`, `NoteForm`,
       `QuickNoteDialog`, `NotesCalendar`. Features: handoff section 4.3.
@@ -622,6 +631,14 @@ Reuse an existing row before adding a new one.
 | `calendar_view_day` | `CalendarDays` |
 | `calendar_month` | `Repeat` (Rutinas) |
 | `insights` | `ChartColumn` |
+| `pending_actions` | `Clock` |
+| `play_arrow` | `Play` |
+| `skip_next` | `SkipForward` |
+| `error` (fallida) | `CircleX` |
+| `visibility_off` | `EyeOff` |
+| `notifications_active` | `BellRing` |
+| `delete` | `Trash2` |
+| `edit` | `SquarePen` |
 
 ---
 

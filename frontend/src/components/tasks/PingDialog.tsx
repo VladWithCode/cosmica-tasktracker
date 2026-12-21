@@ -2,13 +2,8 @@ import { useId, useState } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { BellRing, Loader2 } from "lucide-react";
 import { toast } from "sonner";
-import {
-    Dialog,
-    DialogContent,
-    DialogDescription,
-    DialogHeader,
-    DialogTitle,
-} from "@/components/ui/dialog";
+import { SystemDialog } from "@/components/system/SystemDialog";
+import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { pingTaskOpts } from "@/queries/sharing";
 
@@ -22,21 +17,14 @@ interface PingDialogProps {
 
 export function PingDialog({ ownerName, task, onClose }: PingDialogProps) {
     return (
-        <Dialog onOpenChange={(open) => (open ? undefined : onClose())} open={task !== null}>
-            <DialogContent className="hud-corners gap-0 rounded-sm border-primary/50 bg-card p-0 shadow-glow-md">
-                <DialogHeader className="border-b border-primary/30 bg-secondary/60 px-4 py-3 text-left">
-                    <DialogTitle className="text-glow font-display text-sm font-bold uppercase tracking-[0.18em] text-primary-text">
-                        <span aria-hidden>[ </span>
-                        Enviar recordatorio
-                        <span aria-hidden> ]</span>
-                    </DialogTitle>
-                    <DialogDescription>
-                        {ownerName} recibirá un mensaje sobre «{task?.title}».
-                    </DialogDescription>
-                </DialogHeader>
-                {task ? <PingForm onClose={onClose} ownerName={ownerName} taskId={task.id} /> : null}
-            </DialogContent>
-        </Dialog>
+        <SystemDialog
+            description={`${ownerName} recibirá un mensaje sobre «${task?.title ?? ""}».`}
+            onOpenChange={(open) => (open ? undefined : onClose())}
+            open={task !== null}
+            title="Enviar recordatorio"
+        >
+            {task ? <PingForm onClose={onClose} ownerName={ownerName} taskId={task.id} /> : null}
+        </SystemDialog>
     );
 }
 
@@ -70,7 +58,7 @@ function PingForm({
 
     return (
         <form
-            className="space-y-4 p-4"
+            className="space-y-4"
             onSubmit={(event) => {
                 event.preventDefault();
                 send();
@@ -92,25 +80,17 @@ function PingForm({
                 </p>
             </div>
             <div className="flex justify-end gap-2">
-                <button
-                    className="flex h-11 items-center rounded-sm border border-primary/40 px-4 text-sm font-semibold text-primary-text transition-colors duration-150 hover:bg-secondary"
-                    onClick={onClose}
-                    type="button"
-                >
+                <Button onClick={onClose} size="touch" type="button" variant="outline">
                     Cancelar
-                </button>
-                <button
-                    className="flex h-11 items-center gap-2 rounded-sm bg-primary px-4 text-sm font-semibold text-primary-foreground shadow-glow-sm transition-transform duration-150 active:scale-[0.98] disabled:opacity-60"
-                    disabled={ping.isPending}
-                    type="submit"
-                >
+                </Button>
+                <Button disabled={ping.isPending} size="touch" type="submit">
                     {ping.isPending ? (
-                        <Loader2 aria-hidden className="size-4 animate-spin" />
+                        <Loader2 aria-hidden className="animate-spin" />
                     ) : (
-                        <BellRing aria-hidden className="size-4" />
+                        <BellRing aria-hidden />
                     )}
                     Enviar
-                </button>
+                </Button>
             </div>
         </form>
     );

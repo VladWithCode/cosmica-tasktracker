@@ -45,6 +45,7 @@ export interface Schedule {
 }
 
 export interface CreateScheduleInput {
+    owner_user_id?: string;
     title: string;
     description?: string;
     schedule_start_time?: string | null;

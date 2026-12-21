@@ -8,11 +8,12 @@ import { cn } from "@/lib/utils";
 type MenuItem = {
     icon: LucideIcon;
     label: string;
-} & ({ to: string } | { action: "new-note" });
+    action: "new-note" | "new-task";
+};
 
 const menuItems: MenuItem[] = [
     { icon: NotebookPen, label: "Nueva entrada", action: "new-note" },
-    { icon: Swords, label: "Nueva misión", to: "/tasks/new" },
+    { icon: Swords, label: "Nueva misión", action: "new-task" },
 ];
 
 export function FloatingActionButton() {
@@ -39,6 +40,12 @@ export function FloatingActionButton() {
             return date === todayDateString();
         }
         return false;
+    }, [location]);
+
+    /** A new task starts on the day open in the agenda. */
+    const viewedDay = useCallback(() => {
+        const { date } = location.search as { date?: string };
+        return location.pathname.startsWith("/agenda") && date ? { date } : {};
     }, [location]);
 
     const handleNoteCreated = useCallback(() => {
@@ -72,13 +79,13 @@ export function FloatingActionButton() {
     const handleItemClick = useCallback(
         (item: MenuItem) => {
             close();
-            if ("action" in item) {
+            if (item.action === "new-note") {
                 setQuickNoteOpen(true);
                 return;
             }
-            void navigate({ to: item.to });
+            void navigate({ to: "/tasks/new", search: viewedDay() });
         },
-        [close, navigate],
+        [close, navigate, viewedDay],
     );
 
     return (

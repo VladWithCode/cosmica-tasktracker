@@ -10,6 +10,11 @@ export const taskStatusLabels: Record<TaskStatus, string> = {
     dismissed: "Descartada",
 };
 
+/** Created for a single day, so no routine brings it back. */
+export function isOneOff(frequencyConfig: Record<string, unknown> | null | undefined): boolean {
+    return frequencyConfig?.singleInstance === true;
+}
+
 /** A settled task has a final status for its day. */
 export function isSettled(status: TaskStatus): boolean {
     return (

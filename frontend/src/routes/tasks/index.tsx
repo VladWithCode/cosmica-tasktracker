@@ -3,19 +3,13 @@ import { useQuery } from "@tanstack/react-query";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { ChevronDown, ChevronUp, Plus } from "lucide-react";
 import { AppShell } from "@/components/layout/AppShell";
+import { SystemDialog } from "@/components/system/SystemDialog";
 import { SystemWindow } from "@/components/system/SystemWindow";
 import { DayProgress } from "@/components/tasks/DayProgress";
 import { PingDialog } from "@/components/tasks/PingDialog";
 import { TaskCard } from "@/components/tasks/TaskCard";
 import { TaskTimeline } from "@/components/tasks/TaskTimeline";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
-import {
-    Dialog,
-    DialogContent,
-    DialogDescription,
-    DialogHeader,
-    DialogTitle,
-} from "@/components/ui/dialog";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { currentMinutes, formatDayWithoutYear, todayDateString } from "@/lib/date";
 import { groupTodayTasks, isSettled } from "@/lib/tasks";
@@ -227,23 +221,14 @@ function HourBucket({
                     </button>
                 ) : null}
             </div>
-            <Dialog onOpenChange={setShowAllModal} open={showAllModal}>
-                <DialogContent className="hud-corners max-h-[80vh] gap-0 overflow-y-auto rounded-sm border-primary/50 bg-card p-0 shadow-glow-md">
-                    <DialogHeader className="border-b border-primary/30 bg-secondary/60 px-4 py-3 text-left">
-                        <DialogTitle className="text-glow font-display text-sm font-bold uppercase tracking-[0.18em] text-primary-text">
-                            <span aria-hidden>[ </span>
-                            Misiones de {bucket.label}
-                            <span aria-hidden> ]</span>
-                        </DialogTitle>
-                        <DialogDescription>
-                            {sortedTasks.length} misiones en esta hora
-                        </DialogDescription>
-                    </DialogHeader>
-                    <div className="space-y-3 p-4">
-                        {sortedTasks.map(renderTask)}
-                    </div>
-                </DialogContent>
-            </Dialog>
+            <SystemDialog
+                description={`${sortedTasks.length} misiones en esta hora`}
+                onOpenChange={setShowAllModal}
+                open={showAllModal}
+                title={`Misiones de ${bucket.label}`}
+            >
+                <div className="space-y-3">{sortedTasks.map(renderTask)}</div>
+            </SystemDialog>
         </article>
     );
 }

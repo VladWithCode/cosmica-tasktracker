@@ -67,6 +67,21 @@ function serverClock() {
     };
 }
 
+/** "09:05" from a schedule time. */
+export function toClock(time: Date): string {
+    return `${String(time.getHours()).padStart(2, "0")}:${String(time.getMinutes()).padStart(2, "0")}`;
+}
+
+/** "09:05" in the server's time zone, for the moment something happened. */
+export function formatClock(moment: Date): string {
+    return moment.toLocaleTimeString("es-MX", {
+        timeZone: APP_TIME_ZONE,
+        hourCycle: "h23",
+        hour: "2-digit",
+        minute: "2-digit",
+    });
+}
+
 /** Step a date string by whole days. Negative values step backwards. */
 export function addDays(value: string, days: number): string {
     const d = parseDateString(value);

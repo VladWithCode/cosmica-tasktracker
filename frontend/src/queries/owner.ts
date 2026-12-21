@@ -38,6 +38,12 @@ export function accessForOwner(ownerId: string | null, grants: SharingGrant[]): 
     };
 }
 
+/** Access to the tasks of a given person. `null` until the grants are known. */
+export function useAccessForUser(userId: string): OwnerAccess | null {
+    const { data: grants } = useQuery(getSharedWithMeOpts);
+    return grants ? accessForOwner(userId, grants) : null;
+}
+
 export function useOwnerAccess(): OwnerAccess {
     const ownerId = useOwnerStore((state) => state.ownerId);
     const { data: grants } = useQuery(getSharedWithMeOpts);

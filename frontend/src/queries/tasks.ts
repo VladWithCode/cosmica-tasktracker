@@ -1,7 +1,7 @@
-import { queryOptions, useMutation, useQueryClient, type QueryClient } from "@tanstack/react-query";
+import { hashKey, queryOptions, useMutation, useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { apiRequest } from "@/lib/api";
-import { parseDateString } from "@/lib/date";
+import { parseDateString, toClock } from "@/lib/date";
 import type { TTask } from "@/lib/schemas/task";
 import { schedulesQueryKey } from "@/queries/schedules";
 import type {
@@ -226,6 +226,30 @@ export function useUpdateTask(taskId: string) {
     });
 }
 
+/** The server dismisses a routine's task instead of deleting it. */
+export function useDeleteTask(taskId: string) {
+    const queryClient = useQueryClient();
+
+    return useMutation({
+        scope: { id: `task-update:${taskId}` },
+        mutationFn: () =>
+            apiRequest(`/api/v1/tasks/${taskId}`, {
+                method: "DELETE",
+                fallback: "No se pudo abandonar la misión.",
+            }),
+        onSuccess: () => {
+            const detailKey = hashKey(TasksQueryKeys.byId(taskId));
+            void queryClient.invalidateQueries({
+                queryKey: TasksQueryKeys.all(),
+                predicate: (query) => query.queryHash !== detailKey,
+            });
+        },
+        onError: (error) => {
+            toast.error(error.message);
+        },
+    });
+}
+
 function findListItem(queryClient: QueryClient, taskId: string) {
     return queryClient
         .getQueriesData<TaskList>({ queryKey: TasksQueryKeys.listing() })
@@ -345,5 +369,5 @@ function dateToTimeString(value: Date | null | undefined) {
     if (!value) {
         return null;
     }
-    return `${String(value.getHours()).padStart(2, "0")}:${String(value.getMinutes()).padStart(2, "0")}`;
+    return toClock(value);
 }

@@ -3,8 +3,13 @@ import { statusForCount } from "@/lib/tasks";
 import { useUpdateTask } from "@/queries/tasks";
 import type { TaskFeedItem, TaskStatus, UpdateTaskInput } from "@/types/task";
 
+type ActionableTask = Pick<
+    TaskFeedItem,
+    "id" | "status_level" | "current_count" | "target_count"
+>;
+
 /** One-tap actions on a task. Failed updates report themselves in `useUpdateTask`. */
-export function useTaskActions(task: TaskFeedItem) {
+export function useTaskActions(task: ActionableTask) {
     const { mutateAsync } = useUpdateTask(task.id);
     const target = task.target_count || null;
 

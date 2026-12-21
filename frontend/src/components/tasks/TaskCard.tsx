@@ -1,9 +1,10 @@
 import { Link } from "@tanstack/react-router";
-import { Check, CheckCheck, EyeOff, Minus, Play, Plus, Repeat, TriangleAlert } from "lucide-react";
+import { Check, Repeat } from "lucide-react";
+import { CounterButtons } from "@/components/tasks/CounterButtons";
 import { CounterTaskProgress, isCounterTask } from "@/components/tasks/CounterTaskProgress";
 import { TaskActionsMenu } from "@/components/tasks/TaskActionsMenu";
+import { TaskStatusLabel } from "@/components/tasks/TaskStatusLabel";
 import { useTaskActions } from "@/hooks/useTaskActions";
-import { taskStatusLabels } from "@/lib/tasks";
 import { cn } from "@/lib/utils";
 import type { TaskFeedItem } from "@/types/task";
 
@@ -13,9 +14,6 @@ const priorityLabels: Record<TaskFeedItem["priority_level"], string> = {
     medium: "media",
     low: "baja",
 };
-
-const counterButtonClass =
-    "flex size-11 shrink-0 items-center justify-center rounded-sm border border-primary/40 text-primary-text transition-colors duration-150 hover:bg-secondary disabled:cursor-not-allowed disabled:opacity-40";
 
 interface TaskCardProps {
     task: TaskFeedItem;
@@ -84,7 +82,9 @@ export function TaskCard({ task, canEdit, onPing }: TaskCardProps) {
                     </div>
                     <p className="mt-1 flex flex-wrap items-center gap-x-3 text-sm tabular-nums text-muted-foreground">
                         <span>{task.schedule_start_time ?? "Sin horario"}</span>
-                        <StatusLabel status={task.status_level} />
+                        {task.status_level === "pending" ? null : (
+                            <TaskStatusLabel status={task.status_level} />
+                        )}
                     </p>
                 </Link>
                 <div className="flex shrink-0 items-center gap-1">
@@ -121,26 +121,12 @@ export function TaskCard({ task, canEdit, onPing }: TaskCardProps) {
                     <CounterTaskProgress
                         actions={
                             canEdit ? (
-                                <div className="flex gap-2">
-                                    <button
-                                        aria-label={`Restar uno a ${task.title}`}
-                                        className={counterButtonClass}
-                                        disabled={currentCount <= 0}
-                                        onClick={() => setCount(currentCount - 1)}
-                                        type="button"
-                                    >
-                                        <Minus aria-hidden className="size-4" />
-                                    </button>
-                                    <button
-                                        aria-label={`Sumar uno a ${task.title}`}
-                                        className={counterButtonClass}
-                                        disabled={currentCount >= targetCount}
-                                        onClick={() => setCount(currentCount + 1)}
-                                        type="button"
-                                    >
-                                        <Plus aria-hidden className="size-4" />
-                                    </button>
-                                </div>
+                                <CounterButtons
+                                    currentCount={currentCount}
+                                    onChange={setCount}
+                                    targetCount={targetCount}
+                                    title={task.title}
+                                />
                             ) : null
                         }
                         category={task.category}
@@ -155,32 +141,6 @@ export function TaskCard({ task, canEdit, onPing }: TaskCardProps) {
                 </div>
             ) : null}
         </article>
-    );
-}
-
-function StatusLabel({ status }: { status: TaskFeedItem["status_level"] }) {
-    if (status === "pending") {
-        return null;
-    }
-
-    const { className, icon: Icon } = {
-        in_progress: { className: "text-primary-text", icon: Play },
-        completed: { className: "text-success", icon: CheckCheck },
-        skipped: { className: "text-destructive", icon: TriangleAlert },
-        failed: { className: "text-destructive", icon: TriangleAlert },
-        dismissed: { className: "text-muted-foreground", icon: EyeOff },
-    }[status];
-
-    return (
-        <span
-            className={cn(
-                "inline-flex items-center gap-1 text-xs font-bold uppercase tracking-[0.14em]",
-                className,
-            )}
-        >
-            <Icon aria-hidden className="size-3.5" />
-            {taskStatusLabels[status]}
-        </span>
     );
 }
 
