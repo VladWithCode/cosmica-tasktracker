@@ -10,8 +10,3 @@ export interface UpdateProfilePayload {
     fullname: string;
     email: string;
 }
-
-export interface ProfileActionResponse {
-    message?: string;
-    error?: string;
-}

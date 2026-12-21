@@ -13,7 +13,13 @@ import { SystemWindow } from "@/components/system/SystemWindow";
 import { TaskStatusLabel } from "@/components/tasks/TaskStatusLabel";
 import { Button } from "@/components/ui/button";
 import { formatDayShort } from "@/lib/date";
-import { daysOfRange, hasManyDismissals, statsRangeOptions, type StatsRange } from "@/lib/stats";
+import {
+    daysOfRange,
+    hasManyDismissals,
+    statsRangeOptions,
+    streakLabel,
+    type StatsRange,
+} from "@/lib/stats";
 import { cn } from "@/lib/utils";
 import { useOwnerAccess, type OwnerAccess } from "@/queries/owner";
 import { getTaskHistoryOpts, getTaskMetricsOpts } from "@/queries/tasks";
@@ -114,10 +120,7 @@ function Summary({ access, metrics }: { access: OwnerAccess; metrics: TaskMetric
                     </div>
                     <Facts
                         facts={[
-                            [
-                                "Racha actual",
-                                `${metrics.current_streak} ${metrics.current_streak === 1 ? "día" : "días"}`,
-                            ],
+                            ["Racha actual", streakLabel(metrics.current_streak)],
                             ["Días activos", `${metrics.active_days} de ${metrics.days_count}`],
                             [
                                 "Mejor día",

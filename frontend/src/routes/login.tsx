@@ -1,9 +1,9 @@
 import { createFileRoute, redirect } from "@tanstack/react-router";
-import LoginForm from "@/components/LoginForm";
 import { checkAuth } from "@/auth/useAuth";
+import { LoginPage } from "@/pages/LoginPage";
 
 export const Route = createFileRoute("/login")({
-    component: LoginRoute,
+    component: LoginPage,
     beforeLoad: async () => {
         const isAuthenticated = await checkAuth();
         if (isAuthenticated) {
@@ -11,7 +11,3 @@ export const Route = createFileRoute("/login")({
         }
     },
 });
-
-function LoginRoute() {
-    return <LoginForm />;
-}

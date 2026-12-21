@@ -40,8 +40,6 @@ const SELF = "me";
 
 export const TasksQueryKeys = {
     all: () => ["tasks"] as const,
-    everyTask: () => [...TasksQueryKeys.all(), "every"] as const,
-
     listing: () => [...TasksQueryKeys.all(), "listing"] as const,
     today: (ownerId: string | null = null) =>
         [...TasksQueryKeys.listing(), "today", ownerId ?? SELF] as const,
@@ -62,11 +60,6 @@ export const TasksQueryKeys = {
     updates: () => [...TasksQueryKeys.all(), "update"] as const,
     updateOf: (id: string) => [...TasksQueryKeys.updates(), id] as const,
 } as const;
-
-export const getTasksOpts = queryOptions({
-    queryKey: TasksQueryKeys.everyTask(),
-    queryFn: getTasks,
-});
 
 export function getTodayTasksOpts(ownerId: string | null = null) {
     return queryOptions({
@@ -140,13 +133,6 @@ async function getTaskMetrics(range: TaskStatsRangeInput, ownerId: string | null
         throw new Error("La respuesta no incluyó las métricas");
     }
     return data.metrics;
-}
-
-async function getTasks() {
-    const data = await apiRequest<TasksData>("/api/v1/tasks", {
-        fallback: "Error al obtener tareas",
-    });
-    return { tasks: (data.tasks ?? []).map(hydrateTask) };
 }
 
 async function getTaskById(taskId: string): Promise<TaskDetail> {

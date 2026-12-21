@@ -1,5 +1,4 @@
 import { mutationOptions, queryOptions } from "@tanstack/react-query";
-import { toast } from "sonner";
 import {
     createNote,
     deleteNote,
@@ -8,7 +7,7 @@ import {
     getNotesHistory,
     updateNote,
 } from "@/services/notes";
-import { useDeletedNotesStore } from "@/stores/deletedNotes";
+import { removeWithUndo } from "@/lib/removeWithUndo";
 import type { Note } from "@/types/note";
 import { queryClient } from "./queryClient";
 
@@ -71,28 +70,14 @@ export const updateNoteMutationOpts = mutationOptions({
     onSuccess: () => void invalidateNotes(),
 });
 
-/**
- * Hides the note at once and deletes it on the server only when the "Deshacer"
- * message closes, because the server cannot restore a deleted note.
- */
 export function deleteNoteWithUndo(id: string) {
-    const { hide, restore } = useDeletedNotesStore.getState();
-
-    const deleteForGood = async () => {
-        try {
+    removeWithUndo({
+        id,
+        message: "Entrada eliminada.",
+        errorMessage: "No se pudo eliminar la entrada.",
+        send: async () => {
             await deleteNote(id);
             void invalidateNotes();
-        } catch (error) {
-            restore(id);
-            toast.error(error instanceof Error ? error.message : "No se pudo eliminar la entrada.");
-        }
-    };
-
-    hide(id);
-    toast.success("Entrada eliminada.", {
-        duration: 5000,
-        action: { label: "Deshacer", onClick: () => restore(id) },
-        onAutoClose: () => void deleteForGood(),
-        onDismiss: () => void deleteForGood(),
+        },
     });
 }

@@ -1,5 +1,7 @@
 /// <reference lib="webworker" />
 import { precacheAndRoute } from "workbox-precaching";
+import { apiFetch } from "@/lib/apiFetch";
+import type { WorkerMessage } from "./workerMessages";
 
 declare const self: ServiceWorkerGlobalScope;
 
@@ -43,9 +45,9 @@ self.addEventListener("push", (event) => {
     const url = payload.url || payload.data?.url || "/tasks";
 
     const options: NotificationOptionsWithActions = {
-            actions: payload.actions || [{ action: "view", title: "Ver tareas" }],
+            actions: payload.actions || [{ action: "view", title: "Ver misiones" }],
             badge: payload.badge || "/badge-72x72.png",
-            body: payload.body || "Tienes tareas próximas o pendientes.",
+            body: payload.body || "Tienes misiones próximas o pendientes.",
             data: {
                 taskId: payload.taskId || payload.data?.taskId || "",
                 url,
@@ -56,16 +58,25 @@ self.addEventListener("push", (event) => {
             tag: payload.tag || "routine-ritual-task-reminder",
     };
 
-    event.waitUntil(self.registration.showNotification(payload.title || "Cosmica Tasktracker", options));
+    event.waitUntil(
+        Promise.all([
+            self.registration.showNotification(payload.title || "Cosmica Tasktracker", options),
+            notifyWindows({ type: "push-received" }),
+        ]),
+    );
 });
 
 self.addEventListener("notificationclick", (event) => {
     event.notification.close();
 
-    const notificationData = event.notification.data as { url?: string } | undefined;
-    const targetURL = notificationData?.url || "/tasks";
+    const { taskId, url } = (event.notification.data ?? {}) as { taskId?: string; url?: string };
 
-    event.waitUntil(openOrFocusClient(targetURL));
+    if (event.action === "complete" && taskId) {
+        event.waitUntil(completeTask(taskId).catch(() => openOrFocusClient(`/tasks/${taskId}`)));
+        return;
+    }
+
+    event.waitUntil(openOrFocusClient(url || "/tasks"));
 });
 
 function readPushPayload(event: PushEvent): PushPayload {
@@ -79,6 +90,25 @@ function readPushPayload(event: PushEvent): PushPayload {
         return {
             body: event.data.text(),
         };
+    }
+}
+
+async function completeTask(taskId: string) {
+    const response = await apiFetch(`/api/v1/tasks/${encodeURIComponent(taskId)}`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ status_level: "completed" }),
+    });
+    if (!response.ok) {
+        throw new Error(`The server answered ${response.status}`);
+    }
+    await notifyWindows({ type: "task-completed" });
+}
+
+async function notifyWindows(message: WorkerMessage) {
+    const windows = await self.clients.matchAll({ includeUncontrolled: true, type: "window" });
+    for (const client of windows) {
+        client.postMessage(message);
     }
 }
 

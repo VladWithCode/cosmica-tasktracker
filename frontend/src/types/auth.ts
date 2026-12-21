@@ -19,13 +19,3 @@ export interface RegisterInput {
     password: string;
     username: string;
 }
-
-export interface AuthResponse {
-    data: { user: User } | null;
-    error: string | null;
-    message: string;
-}
-
-export interface ValidationErrorData {
-    fields?: Partial<Record<keyof RegisterInput, string>>;
-}

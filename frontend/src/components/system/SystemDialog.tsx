@@ -44,9 +44,9 @@ export function SystemDialog({
                             isAlert ? "text-destructive" : "text-primary-text",
                         )}
                     >
-                        <span aria-hidden>[ </span>
+                        <span aria-hidden>{"[\u00a0"}</span>
                         {title}
-                        <span aria-hidden> ]</span>
+                        <span aria-hidden>{"\u00a0]"}</span>
                     </DialogTitle>
                     <DialogDescription>{description}</DialogDescription>
                 </DialogHeader>

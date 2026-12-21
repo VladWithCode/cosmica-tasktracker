@@ -3,6 +3,7 @@ import { BottomNav } from "@/components/layout/BottomNav";
 import { FloatingActionButton } from "@/components/layout/FloatingActionButton";
 import { SideNav } from "@/components/layout/SideNav";
 import { TopAppBar } from "@/components/layout/TopAppBar";
+import { useShortcuts } from "@/hooks/useShortcuts";
 import { cn } from "@/lib/utils";
 
 interface AppShellProps {
@@ -23,6 +24,8 @@ export function AppShell({
     showBackButton = false,
     title,
 }: AppShellProps) {
+    useShortcuts();
+
     return (
         <div
             className={cn(

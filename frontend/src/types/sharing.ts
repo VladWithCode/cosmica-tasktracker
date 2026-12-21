@@ -29,18 +29,7 @@ export interface SharingUser {
 
 export interface CreateSharingGrantInput {
     access_level: SharingAccessLevel;
-    grantee: string;
-}
-
-export interface TaskPing {
-    id: string;
-    task_id: string;
-    sender_user_id: string;
-    recipient_user_id: string;
-    message?: string;
-    notification_sent: boolean;
-    created_at: string;
-    read_at?: string | null;
+    grantee_user_id: string;
 }
 
 export interface SharingInvitation {
@@ -52,12 +41,6 @@ export interface SharingInvitation {
     access_level: string;
     read_at?: string | null;
     created_at: string;
-}
-
-export interface PingTaskResult {
-    ping: TaskPing;
-    notification_sent: boolean;
-    sent_count: number;
 }
 
 export interface NotificationInboxItem {

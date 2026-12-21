@@ -1,39 +1,72 @@
-import { queryOptions } from "@tanstack/react-query";
-import { apiFetch } from "@/lib/apiFetch";
-import type { ApiResponse } from "@/types/api";
-import { getApiError } from "@/types/api";
-import type { User } from "@/types/auth";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useRouter } from "@tanstack/react-router";
+import { toast } from "sonner";
+import { apiRequest } from "@/lib/api";
+import { sendPendingRemovals } from "@/lib/removeWithUndo";
+import { useOwnerStore } from "@/stores/owner";
+import type { LoginInput, RegisterInput } from "@/types/auth";
 
-export const AuthQueryKeys = {
-    auth: () => ["auth"] as const,
-    checkAuth: () => [...AuthQueryKeys.auth(), "checkAuth"] as const,
-    login: () => [...AuthQueryKeys.auth(), "login"] as const,
-    logout: () => [...AuthQueryKeys.auth(), "logout"] as const,
-} as const;
+/** Nothing of one player may stay on screen for the next one. */
+function useChangeSession() {
+    const queryClient = useQueryClient();
+    const router = useRouter();
 
-export type QKQueryCheckAuth = typeof AuthQueryKeys.checkAuth;
-export type QKQueryLogin = typeof AuthQueryKeys.login;
-export type QKQueryLogout = typeof AuthQueryKeys.logout;
-
-interface SessionData {
-    user: User;
+    return (to: "/tasks" | "/login") => {
+        useOwnerStore.getState().setOwner(null);
+        queryClient.clear();
+        void router.navigate({ to });
+    };
 }
 
-export const checkAuthOpts = queryOptions({
-    queryKey: AuthQueryKeys.checkAuth(),
-    queryFn: checkAuth,
-    staleTime: 5 * 60 * 1000, // 5 minutes
-    retry: false,
-});
-
-export async function checkAuth() {
-    const response = await apiFetch("/api/v1/auth/me", {
-        method: "GET",
-        credentials: "include",
+export function useLogin() {
+    const changeSession = useChangeSession();
+    return useMutation({
+        mutationFn: (input: LoginInput) =>
+            apiRequest("/api/v1/auth/login", {
+                method: "POST",
+                body: input,
+                fallback: "No se pudo iniciar sesión.",
+            }),
+        onSuccess: () => changeSession("/tasks"),
     });
-    const data = (await response.json()) as ApiResponse<SessionData>;
-    if (!response.ok) {
-        throw new Error(getApiError(data, "Error al verificar autenticación"));
-    }
-    return data;
+}
+
+export function useRegister() {
+    const changeSession = useChangeSession();
+    return useMutation({
+        mutationFn: (input: RegisterInput) =>
+            apiRequest("/api/v1/auth/register", {
+                method: "POST",
+                body: input,
+                fallback: "No se pudo crear la cuenta.",
+            }),
+        onSuccess: () => changeSession("/tasks"),
+    });
+}
+
+export function useLogout() {
+    const changeSession = useChangeSession();
+    return useMutation({
+        mutationFn: async () => {
+            await sendPendingRemovals();
+            await apiRequest("/api/v1/auth/logout", {
+                method: "POST",
+                fallback: "No se pudo cerrar la sesión.",
+            });
+        },
+        onSuccess: () => changeSession("/login"),
+        onError: (error) => toast.error(error.message),
+    });
+}
+
+export function useChangePassword() {
+    return useMutation({
+        mutationFn: (input: { current_password: string; new_password: string }) =>
+            apiRequest("/api/v1/auth/password", {
+                method: "PUT",
+                body: input,
+                fallback: "No se pudo actualizar la contraseña.",
+            }),
+        onSuccess: () => toast.success("Contraseña actualizada."),
+    });
 }

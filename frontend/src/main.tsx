@@ -6,6 +6,11 @@ import { RouterProvider, createRouter } from "@tanstack/react-router";
 import { routeTree } from "./routeTree.gen";
 
 import "./styles.css";
+import { sendPendingRemovals } from "@/lib/removeWithUndo";
+import { listenToWorker } from "@/notifications/workerMessages";
+
+listenToWorker();
+window.addEventListener("pagehide", () => void sendPendingRemovals());
 
 // Create a new router instance
 const router = createRouter({

@@ -77,9 +77,9 @@ export function SystemWindow({
                             titleByVariant[variant],
                         )}
                     >
-                        <span aria-hidden>[ </span>
+                        <span aria-hidden>{"[\u00a0"}</span>
                         {title}
-                        <span aria-hidden> ]</span>
+                        <span aria-hidden>{"\u00a0]"}</span>
                     </h2>
                     {subtitle ? (
                         <p className="mt-0.5 text-sm text-muted-foreground">{subtitle}</p>

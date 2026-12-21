@@ -210,6 +210,14 @@ async function getServiceWorkerRegistration(): Promise<ServiceWorkerRegistration
     return navigator.serviceWorker.register("/notif_sw.js");
 }
 
+/** iPhone and iPad allow push only for an app opened from the Home Screen. */
+export function needsHomeScreen(): boolean {
+    const isAppleMobile =
+        /iPad|iPhone|iPod/.test(navigator.userAgent) ||
+        (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+    return isAppleMobile && !window.matchMedia("(display-mode: standalone)").matches;
+}
+
 function canUsePushNotifications() {
     return (
         typeof window !== "undefined" &&

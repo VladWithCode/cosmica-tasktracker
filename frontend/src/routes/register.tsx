@@ -3,7 +3,7 @@ import { checkAuth } from "@/auth/useAuth";
 import { RegisterPage } from "@/pages/RegisterPage";
 
 export const Route = createFileRoute("/register")({
-    component: RegisterRoute,
+    component: RegisterPage,
     beforeLoad: async () => {
         const isAuthenticated = await checkAuth();
         if (isAuthenticated) {
@@ -11,7 +11,3 @@ export const Route = createFileRoute("/register")({
         }
     },
 });
-
-function RegisterRoute() {
-    return <RegisterPage />;
-}

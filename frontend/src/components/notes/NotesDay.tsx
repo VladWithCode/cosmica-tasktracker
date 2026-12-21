@@ -12,12 +12,12 @@ import { Button } from "@/components/ui/button";
 import { useNoteMarkers } from "@/hooks/useDayMarkers";
 import { addDays, formatDayWithoutYear, todayDateString, weekDays } from "@/lib/date";
 import { getNotesOpts } from "@/queries/notes";
-import { useDeletedNotesStore } from "@/stores/deletedNotes";
+import { useHiddenItemsStore } from "@/stores/hiddenItems";
 
 export function NotesDay({ date }: { date: string }) {
     const navigate = useNavigate();
     const { data, error, isError, isPending, refetch } = useQuery(getNotesOpts(date));
-    const deletedIds = useDeletedNotesStore((state) => state.ids);
+    const deletedIds = useHiddenItemsStore((state) => state.ids);
     const week = weekDays(date);
     const markers = useNoteMarkers({ from: week[0]!, to: week[6]! });
     const [isCreating, setIsCreating] = useState(false);

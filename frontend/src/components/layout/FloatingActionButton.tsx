@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useNavigate, useRouterState } from "@tanstack/react-router";
 import { NotebookPen, Plus, Swords, type LucideIcon } from "lucide-react";
 import { QuickNoteDialog } from "@/components/notes/QuickNoteDialog";
+import { useOpenNewTask } from "@/hooks/useOpenNewTask";
 import { todayDateString } from "@/lib/date";
 import { cn } from "@/lib/utils";
 
@@ -20,6 +21,7 @@ export function FloatingActionButton() {
     const [isOpen, setIsOpen] = useState(false);
     const containerRef = useRef<HTMLDivElement>(null);
     const navigate = useNavigate();
+    const openNewTask = useOpenNewTask();
 
     const [quickNoteOpen, setQuickNoteOpen] = useState(false);
     const location = useRouterState({ select: (state) => state.location });
@@ -40,12 +42,6 @@ export function FloatingActionButton() {
             return date === todayDateString();
         }
         return false;
-    }, [location]);
-
-    /** A new task starts on the day open in the agenda. */
-    const viewedDay = useCallback(() => {
-        const { date } = location.search as { date?: string };
-        return location.pathname.startsWith("/agenda") && date ? { date } : {};
     }, [location]);
 
     const handleNoteCreated = useCallback(() => {
@@ -83,9 +79,9 @@ export function FloatingActionButton() {
                 setQuickNoteOpen(true);
                 return;
             }
-            void navigate({ to: "/tasks/new", search: viewedDay() });
+            openNewTask();
         },
-        [close, navigate, viewedDay],
+        [close, openNewTask],
     );
 
     return (

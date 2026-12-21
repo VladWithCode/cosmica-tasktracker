@@ -32,6 +32,8 @@ export async function apiRequest<TData>(
 ): Promise<Partial<TData>> {
     const response = await apiFetch(buildUrl(path, query), {
         method,
+        // A removal may be sent while the page closes.
+        keepalive: method === "DELETE",
         ...(body === undefined
             ? {}
             : { body: JSON.stringify(body), headers: { "Content-Type": "application/json" } }),

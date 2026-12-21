@@ -17,6 +17,10 @@ export function daysOfRange(range: StatsRange, today = todayDateString()): { fro
     return lastDays(range === "7-dias" ? 7 : 30, today);
 }
 
+export function streakLabel(days: number): string {
+    return `${days} ${days === 1 ? "día" : "días"}`;
+}
+
 /** Few dismissals say nothing, so the advice needs a minimum count and a minimum share. */
 export function hasManyDismissals(metrics: Pick<TaskMetricsRange, "dismissed" | "dismissal_rate">) {
     return metrics.dismissed >= 3 && metrics.dismissal_rate >= 20;

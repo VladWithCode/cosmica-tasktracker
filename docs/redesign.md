@@ -598,14 +598,26 @@ commit.
       the notes of a day, with the same marks as the month grid
       (`hooks/useDayMarkers.ts`). Weeks start on Monday. `/notes` and
       `/notes/history?date=` share `NotesDay`. A deleted note is hidden
-      through `stores/deletedNotes.ts`, so a refetch cannot bring it back
-      during the 5 seconds; closing the app in that time keeps the note.
+      through `stores/hiddenItems.ts`, so a refetch cannot bring it back
+      during the 5 seconds.
       `SystemError` is the shared error window.
-- [ ] **Phase 6 – Routines, stats, profile, sharing, auth.** `/schedules`,
+- [x] **Phase 6 – Routines, stats, profile, sharing, auth.** `/schedules`,
       `/stats` (`WeeklyStatsPage`, chart
       tokens), `/profile` (`ProfilePage`, `SharingSettings`,
       `NotificationInbox`), `/shared/$userId`, `/login`, `/register`.
-      Features: handoff sections 4.4 to 4.7.
+      Features: handoff sections 4.4 to 4.8.
+      Done 2026-12-21. Routines: list with filters, detail with history,
+      pause, edit and cancel. Stats: 7 days, 30 days or 3 months, columns or
+      heatmap (`components/stats/`), and the same data as a table.
+      `/shared/$userId` selects the ally and opens `/tasks`; it is the target
+      of invitations and of their push messages. Reminders and invitations are
+      one list in `/profile`, counted on the profile link. Removals with
+      "Deshacer" share `lib/removeWithUndo.ts`: it sends them when the message
+      closes, on logout and when the page closes. The service worker completes
+      tasks from a notification and tells the open windows to refresh
+      (`notifications/workerMessages.ts`). Shortcuts are in
+      `hooks/useShortcuts.ts`. The profile numbers now come from the server
+      metrics of the last 7 days; the old "Focus" hours are gone.
 - [ ] **Phase 7 – Cleanup.** Remove MD3 tokens, `MaterialIcon`, Material
       Symbols CSS and font link, old `bg-dots`/`timeline-progress` CSS.
       Remove unused `components/ui/sidebar.tsx`, `hooks/use-mobile.ts` and
