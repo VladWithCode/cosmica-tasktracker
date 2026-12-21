@@ -2,7 +2,7 @@
 
 Branch: `feat/redesign`
 Started: 2026-10-30
-Status: Phases 1–4 complete; phase 5 in progress
+Status: Phases 1–5 complete; phase 6 in progress
 
 This document is the source of truth for the redesign. It records the design
 decisions, the reasons behind them, and the order of work. Update the progress
@@ -589,9 +589,18 @@ commit.
       tasks: moving a routine's task would make the server create it again.
       Shared pieces: `SystemDialog`, `ConfirmDialog`, `system/Field.tsx`, and
       `Button` in console style (`size="touch"` for 44 px).
-- [ ] **Phase 5 – Agenda and notes.** `/agenda`, `DayCalendar`,
+- [x] **Phase 5 – Agenda and notes.** `/agenda`, `DayCalendar`,
       `AgendaCalendar`, `/notes/*`, `NoteCard`, `NoteForm`,
       `QuickNoteDialog`, `NotesCalendar`. Features: handoff section 4.3.
+      Done 2026-12-21: the agenda day uses `TaskCard`, so every action works
+      on any day and for allies; its create button opens `/tasks/new?date=`
+      (the quick task dialog is gone). `WeekStrip` sits above the agenda and
+      the notes of a day, with the same marks as the month grid
+      (`hooks/useDayMarkers.ts`). Weeks start on Monday. `/notes` and
+      `/notes/history?date=` share `NotesDay`. A deleted note is hidden
+      through `stores/deletedNotes.ts`, so a refetch cannot bring it back
+      during the 5 seconds; closing the app in that time keeps the note.
+      `SystemError` is the shared error window.
 - [ ] **Phase 6 – Routines, stats, profile, sharing, auth.** `/schedules`,
       `/stats` (`WeeklyStatsPage`, chart
       tokens), `/profile` (`ProfilePage`, `SharingSettings`,

@@ -1,74 +1,58 @@
-import { useState } from "react";
-import { cn } from "@/lib/utils";
+import { useState, type FormEvent } from "react";
+import { Loader2 } from "lucide-react";
+import { Field } from "@/components/system/Field";
+import { Button } from "@/components/ui/button";
+import { Textarea } from "@/components/ui/textarea";
 
 interface NoteFormProps {
     initialContent?: string;
+    submitLabel: string;
+    pending: boolean;
+    error: string | undefined;
+    onCancel: () => void;
     onSubmit: (content: string) => void;
-    onCancel?: () => void;
-    isSubmitting?: boolean;
-    submitLabel?: string;
-    errorMessage?: string | null;
 }
 
 export function NoteForm({
     initialContent = "",
-    onSubmit,
+    submitLabel,
+    pending,
+    error,
     onCancel,
-    isSubmitting = false,
-    submitLabel = "Guardar",
-    errorMessage,
+    onSubmit,
 }: NoteFormProps) {
     const [content, setContent] = useState(initialContent);
     const trimmed = content.trim();
-    const canSubmit = trimmed.length > 0 && !isSubmitting;
+    const canSubmit = trimmed.length > 0 && !pending;
 
-    const handleSubmit = (event: React.FormEvent) => {
+    const submit = (event: FormEvent) => {
         event.preventDefault();
-        if (!canSubmit) return;
-        onSubmit(trimmed);
+        if (canSubmit) {
+            onSubmit(trimmed);
+        }
     };
 
     return (
-        <form className="flex w-full flex-col gap-4" onSubmit={handleSubmit}>
-            <label className="block font-label text-xs font-bold uppercase tracking-widest text-on-surface-variant">
-                Contenido
-            </label>
-            <textarea
-                aria-label="Contenido de la nota"
-                autoFocus
-                className={cn(
-                    "min-h-[200px] w-full resize-y rounded-2xl border border-outline-variant/40 bg-surface-container px-4 py-3 text-on-surface placeholder:text-on-surface-variant/50 focus:border-primary focus:outline-none",
+        <form className="space-y-4" onSubmit={submit}>
+            <Field error={error} label="¿Qué quieres anotar?">
+                {(input) => (
+                    <Textarea
+                        {...input}
+                        autoFocus
+                        className="min-h-40 rounded-sm"
+                        onChange={(event) => setContent(event.target.value)}
+                        value={content}
+                    />
                 )}
-                onChange={(event) => setContent(event.target.value)}
-                placeholder="Escribe tu nota..."
-                value={content}
-            />
-
-            {errorMessage ? (
-                <p className="text-sm text-error">{errorMessage}</p>
-            ) : null}
-
-            <div className="flex gap-3">
-                {onCancel ? (
-                    <button
-                        className="flex-1 rounded-xl border border-outline-variant/40 px-4 py-3 font-label text-sm font-bold text-on-surface-variant transition-colors hover:bg-surface-container-highest"
-                        disabled={isSubmitting}
-                        onClick={onCancel}
-                        type="button"
-                    >
-                        Cancelar
-                    </button>
-                ) : null}
-                <button
-                    className={cn(
-                        "flex-1 rounded-xl bg-primary px-4 py-3 font-label text-sm font-bold text-on-primary transition-colors hover:bg-primary-dim",
-                        !canSubmit && "opacity-60",
-                    )}
-                    disabled={!canSubmit}
-                    type="submit"
-                >
-                    {isSubmitting ? "Guardando…" : submitLabel}
-                </button>
+            </Field>
+            <div className="flex flex-wrap justify-end gap-2">
+                <Button onClick={onCancel} size="touch" type="button" variant="outline">
+                    Cancelar
+                </Button>
+                <Button disabled={!canSubmit} size="touch" type="submit">
+                    {pending ? <Loader2 aria-hidden className="animate-spin" /> : null}
+                    {submitLabel}
+                </Button>
             </div>
         </form>
     );

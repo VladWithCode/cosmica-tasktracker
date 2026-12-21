@@ -153,7 +153,6 @@ export function FloatingActionButton() {
             <QuickNoteDialog
                 open={quickNoteOpen}
                 onOpenChange={setQuickNoteOpen}
-                date={todayDateString()}
                 onCreated={handleNoteCreated}
             />
         </>

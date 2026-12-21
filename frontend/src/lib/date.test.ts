@@ -6,6 +6,7 @@ import {
     parseDateString,
     toDateString,
     todayDateString,
+    weekDays,
 } from "./date";
 
 describe("toDateString", () => {
@@ -84,5 +85,13 @@ describe("server clock", () => {
         vi.setSystemTime(new Date("2026-12-22T06:05:00Z"));
         expect(todayDateString()).toBe("2026-12-22");
         expect(currentMinutes()).toBe(5);
+    });
+});
+
+describe("weekDays", () => {
+    it("runs from Monday to Sunday across months", () => {
+        const week = ["2026-11-30", "2026-12-01", "2026-12-02", "2026-12-03", "2026-12-04", "2026-12-05", "2026-12-06"];
+        expect(weekDays("2026-11-30")).toEqual(week);
+        expect(weekDays("2026-12-06")).toEqual(week);
     });
 });

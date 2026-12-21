@@ -5,6 +5,7 @@ import { BellRing, Eye, SquarePen, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { AppShell } from "@/components/layout/AppShell";
 import { ConfirmDialog } from "@/components/system/ConfirmDialog";
+import { SystemError } from "@/components/system/SystemError";
 import { SystemWindow } from "@/components/system/SystemWindow";
 import { CounterButtons } from "@/components/tasks/CounterButtons";
 import { CounterTaskProgress } from "@/components/tasks/CounterTaskProgress";
@@ -38,19 +39,7 @@ export function TaskDetailPage({ taskId }: { taskId: string }) {
             <main className="mx-auto min-h-full max-w-3xl space-y-6 px-4 pb-36 pt-6 sm:px-6">
                 {data ? <TaskDetail key={data.task.id} task={data.task} /> : null}
                 {!data && isError ? (
-                    <SystemWindow badge title="Error" variant="alert">
-                        <p className="text-foreground">El Sistema no respondió.</p>
-                        <p className="mt-1 text-sm text-muted-foreground">{error.message}</p>
-                        <Button
-                            className="mt-4"
-                            onClick={() => void refetch()}
-                            size="touch"
-                            type="button"
-                            variant="outline-destructive"
-                        >
-                            Reintentar
-                        </Button>
-                    </SystemWindow>
+                    <SystemError message={error.message} onRetry={() => void refetch()} />
                 ) : null}
                 {!data && !isError ? (
                     <div aria-label="Cargando datos del Sistema" className="space-y-6" role="status">

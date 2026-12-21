@@ -89,6 +89,12 @@ export function addDays(value: string, days: number): string {
     return toDateString(d);
 }
 
+/** The seven days, Monday to Sunday, of the week that holds a date. */
+export function weekDays(value: string): string[] {
+    const monday = addDays(value, -((parseDateString(value).getDay() + 6) % 7));
+    return Array.from({ length: 7 }, (_, index) => addDays(monday, index));
+}
+
 /** "jueves, 26 de agosto de 2026" */
 export function formatDayLong(value: string): string {
     return parseDateString(value).toLocaleDateString("es-MX", {

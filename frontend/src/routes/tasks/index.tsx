@@ -4,6 +4,7 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { ChevronDown, ChevronUp, Plus } from "lucide-react";
 import { AppShell } from "@/components/layout/AppShell";
 import { SystemDialog } from "@/components/system/SystemDialog";
+import { SystemError } from "@/components/system/SystemError";
 import { SystemWindow } from "@/components/system/SystemWindow";
 import { DayProgress } from "@/components/tasks/DayProgress";
 import { PingDialog } from "@/components/tasks/PingDialog";
@@ -51,19 +52,10 @@ function RouteComponent() {
         <AppShell ownerSwitcher title="Misiones">
             <main className="mx-auto min-h-full max-w-3xl px-4 pb-36 pt-6 sm:px-6">
                 {isError ? (
-                    <SystemWindow title="Error" variant="alert" badge>
-                        <p className="text-foreground">El Sistema no respondió.</p>
-                        <p className="mt-1 text-sm text-muted-foreground">
-                            {error?.message || "No se pudieron cargar las misiones."}
-                        </p>
-                        <button
-                            className="mt-4 flex h-11 items-center rounded-sm border border-destructive/60 px-4 text-sm font-semibold text-destructive transition-colors duration-150 hover:bg-destructive/10"
-                            onClick={() => void refetch()}
-                            type="button"
-                        >
-                            Reintentar
-                        </button>
-                    </SystemWindow>
+                    <SystemError
+                        message={error?.message || "No se pudieron cargar las misiones."}
+                        onRetry={() => void refetch()}
+                    />
                 ) : (
                     <SystemWindow
                         badge
