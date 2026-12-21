@@ -18,6 +18,9 @@ import {
     priorityOptions,
     repeatsOnWeekdays,
     taskFormSchema,
+    waterPreset,
+    waterTargets,
+    weekdayOptions,
     type RepeatPattern,
     type TaskFormValues,
 } from "@/lib/schemas/taskForm";
@@ -45,8 +48,6 @@ const waterUnitOptions = [
     { value: "litros", label: "Litros" },
 ] as const;
 
-const waterTargets = { vasos: "8", litros: "2" };
-
 const repeatOptions: Array<{ value: RepeatPattern; label: string; hint: string }> = [
     { value: "daily", label: "Diario", hint: "Todos los días" },
     { value: "weekly", label: "Semanal", hint: "Elige días" },
@@ -55,16 +56,6 @@ const repeatOptions: Array<{ value: RepeatPattern; label: string; hint: string }
     { value: "bimonthly", label: "Bimestral", hint: "Cada 2 meses" },
     { value: "yearly", label: "Anual", hint: "Misma fecha" },
     { value: "custom", label: "Personalizado", hint: "Intervalo libre" },
-];
-
-const weekdays = [
-    { value: 1, short: "L", label: "Lunes" },
-    { value: 2, short: "M", label: "Martes" },
-    { value: 3, short: "X", label: "Miércoles" },
-    { value: 4, short: "J", label: "Jueves" },
-    { value: 5, short: "V", label: "Viernes" },
-    { value: 6, short: "S", label: "Sábado" },
-    { value: 0, short: "D", label: "Domingo" },
 ];
 
 interface TaskFormProps {
@@ -368,7 +359,7 @@ function WeekdayPicker({
                 className="grid grid-cols-7 gap-1 sm:gap-2"
                 role="group"
             >
-                {weekdays.map((day) => {
+                {weekdayOptions.map((day) => {
                     const isSelected = value.includes(day.value);
                     return (
                         <button
@@ -415,8 +406,8 @@ function GoalFields({ form }: { form: UseFormReturn<TaskFormValues> }) {
     const changeGoal = (next: TaskFormValues["goal"]) => {
         setValue("goal", next);
         if (next === "water") {
-            setValue("title", getValues("title") || "Tomar agua");
-            setValue("category", getValues("category") || "Hidratación");
+            setValue("title", getValues("title") || waterPreset.title);
+            setValue("category", getValues("category") || waterPreset.category);
             setValue("targetCount", waterTargets[getValues("waterUnit")]);
         }
     };

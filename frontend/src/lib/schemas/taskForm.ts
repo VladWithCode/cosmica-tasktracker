@@ -21,6 +21,20 @@ export const priorityOptions = [
     { value: "urgent", label: "Urgente" },
 ] as const;
 
+export const weekdayOptions = [
+    { value: 1, short: "L", label: "Lunes" },
+    { value: 2, short: "M", label: "Martes" },
+    { value: 3, short: "X", label: "Miércoles" },
+    { value: 4, short: "J", label: "Jueves" },
+    { value: 5, short: "V", label: "Viernes" },
+    { value: 6, short: "S", label: "Sábado" },
+    { value: 0, short: "D", label: "Domingo" },
+];
+
+export const waterTargets = { vasos: "8", litros: "2" };
+
+export const waterPreset = { title: "Tomar agua", category: "Hidratación" };
+
 export const customUnitLabels: Record<CustomUnit, string> = {
     days: "días",
     weeks: "semanas",

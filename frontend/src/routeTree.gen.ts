@@ -10,22 +10,24 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as StatsRouteImport } from './routes/stats'
-import { Route as SchedulesRouteImport } from './routes/schedules'
 import { Route as RegisterRouteImport } from './routes/register'
 import { Route as ProfileRouteImport } from './routes/profile'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as AgendaRouteImport } from './routes/agenda'
 import { Route as TasksRouteRouteImport } from './routes/tasks/route'
 import { Route as SharedRouteRouteImport } from './routes/shared/route'
+import { Route as SchedulesRouteRouteImport } from './routes/schedules/route'
 import { Route as NotesRouteRouteImport } from './routes/notes/route'
 import { Route as DashboardRouteRouteImport } from './routes/dashboard/route'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as TasksIndexRouteImport } from './routes/tasks/index'
+import { Route as SchedulesIndexRouteImport } from './routes/schedules/index'
 import { Route as NotesIndexRouteImport } from './routes/notes/index'
 import { Route as DashboardIndexRouteImport } from './routes/dashboard/index'
 import { Route as TasksNewRouteImport } from './routes/tasks/new'
 import { Route as TasksIdRouteImport } from './routes/tasks/$id'
 import { Route as SharedUserIdRouteImport } from './routes/shared/$userId'
+import { Route as SchedulesIdRouteImport } from './routes/schedules/$id'
 import { Route as NotesHistoryRouteImport } from './routes/notes/history'
 import { Route as DashboardStatsRouteImport } from './routes/dashboard/stats'
 import { Route as NotesIdEditRouteImport } from './routes/notes/$id/edit'
@@ -33,11 +35,6 @@ import { Route as NotesIdEditRouteImport } from './routes/notes/$id/edit'
 const StatsRoute = StatsRouteImport.update({
   id: '/stats',
   path: '/stats',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const SchedulesRoute = SchedulesRouteImport.update({
-  id: '/schedules',
-  path: '/schedules',
   getParentRoute: () => rootRouteImport,
 } as any)
 const RegisterRoute = RegisterRouteImport.update({
@@ -70,6 +67,11 @@ const SharedRouteRoute = SharedRouteRouteImport.update({
   path: '/shared',
   getParentRoute: () => rootRouteImport,
 } as any)
+const SchedulesRouteRoute = SchedulesRouteRouteImport.update({
+  id: '/schedules',
+  path: '/schedules',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const NotesRouteRoute = NotesRouteRouteImport.update({
   id: '/notes',
   path: '/notes',
@@ -89,6 +91,11 @@ const TasksIndexRoute = TasksIndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => TasksRouteRoute,
+} as any)
+const SchedulesIndexRoute = SchedulesIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => SchedulesRouteRoute,
 } as any)
 const NotesIndexRoute = NotesIndexRouteImport.update({
   id: '/',
@@ -115,6 +122,11 @@ const SharedUserIdRoute = SharedUserIdRouteImport.update({
   path: '/$userId',
   getParentRoute: () => SharedRouteRoute,
 } as any)
+const SchedulesIdRoute = SchedulesIdRouteImport.update({
+  id: '/$id',
+  path: '/$id',
+  getParentRoute: () => SchedulesRouteRoute,
+} as any)
 const NotesHistoryRoute = NotesHistoryRouteImport.update({
   id: '/history',
   path: '/history',
@@ -135,21 +147,23 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/dashboard': typeof DashboardRouteRouteWithChildren
   '/notes': typeof NotesRouteRouteWithChildren
+  '/schedules': typeof SchedulesRouteRouteWithChildren
   '/shared': typeof SharedRouteRouteWithChildren
   '/tasks': typeof TasksRouteRouteWithChildren
   '/agenda': typeof AgendaRoute
   '/login': typeof LoginRoute
   '/profile': typeof ProfileRoute
   '/register': typeof RegisterRoute
-  '/schedules': typeof SchedulesRoute
   '/stats': typeof StatsRoute
   '/dashboard/stats': typeof DashboardStatsRoute
   '/notes/history': typeof NotesHistoryRoute
+  '/schedules/$id': typeof SchedulesIdRoute
   '/shared/$userId': typeof SharedUserIdRoute
   '/tasks/$id': typeof TasksIdRoute
   '/tasks/new': typeof TasksNewRoute
   '/dashboard/': typeof DashboardIndexRoute
   '/notes/': typeof NotesIndexRoute
+  '/schedules/': typeof SchedulesIndexRoute
   '/tasks/': typeof TasksIndexRoute
   '/notes/$id/edit': typeof NotesIdEditRoute
 }
@@ -160,15 +174,16 @@ export interface FileRoutesByTo {
   '/login': typeof LoginRoute
   '/profile': typeof ProfileRoute
   '/register': typeof RegisterRoute
-  '/schedules': typeof SchedulesRoute
   '/stats': typeof StatsRoute
   '/dashboard/stats': typeof DashboardStatsRoute
   '/notes/history': typeof NotesHistoryRoute
+  '/schedules/$id': typeof SchedulesIdRoute
   '/shared/$userId': typeof SharedUserIdRoute
   '/tasks/$id': typeof TasksIdRoute
   '/tasks/new': typeof TasksNewRoute
   '/dashboard': typeof DashboardIndexRoute
   '/notes': typeof NotesIndexRoute
+  '/schedules': typeof SchedulesIndexRoute
   '/tasks': typeof TasksIndexRoute
   '/notes/$id/edit': typeof NotesIdEditRoute
 }
@@ -177,21 +192,23 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/dashboard': typeof DashboardRouteRouteWithChildren
   '/notes': typeof NotesRouteRouteWithChildren
+  '/schedules': typeof SchedulesRouteRouteWithChildren
   '/shared': typeof SharedRouteRouteWithChildren
   '/tasks': typeof TasksRouteRouteWithChildren
   '/agenda': typeof AgendaRoute
   '/login': typeof LoginRoute
   '/profile': typeof ProfileRoute
   '/register': typeof RegisterRoute
-  '/schedules': typeof SchedulesRoute
   '/stats': typeof StatsRoute
   '/dashboard/stats': typeof DashboardStatsRoute
   '/notes/history': typeof NotesHistoryRoute
+  '/schedules/$id': typeof SchedulesIdRoute
   '/shared/$userId': typeof SharedUserIdRoute
   '/tasks/$id': typeof TasksIdRoute
   '/tasks/new': typeof TasksNewRoute
   '/dashboard/': typeof DashboardIndexRoute
   '/notes/': typeof NotesIndexRoute
+  '/schedules/': typeof SchedulesIndexRoute
   '/tasks/': typeof TasksIndexRoute
   '/notes/$id/edit': typeof NotesIdEditRoute
 }
@@ -201,21 +218,23 @@ export interface FileRouteTypes {
     | '/'
     | '/dashboard'
     | '/notes'
+    | '/schedules'
     | '/shared'
     | '/tasks'
     | '/agenda'
     | '/login'
     | '/profile'
     | '/register'
-    | '/schedules'
     | '/stats'
     | '/dashboard/stats'
     | '/notes/history'
+    | '/schedules/$id'
     | '/shared/$userId'
     | '/tasks/$id'
     | '/tasks/new'
     | '/dashboard/'
     | '/notes/'
+    | '/schedules/'
     | '/tasks/'
     | '/notes/$id/edit'
   fileRoutesByTo: FileRoutesByTo
@@ -226,15 +245,16 @@ export interface FileRouteTypes {
     | '/login'
     | '/profile'
     | '/register'
-    | '/schedules'
     | '/stats'
     | '/dashboard/stats'
     | '/notes/history'
+    | '/schedules/$id'
     | '/shared/$userId'
     | '/tasks/$id'
     | '/tasks/new'
     | '/dashboard'
     | '/notes'
+    | '/schedules'
     | '/tasks'
     | '/notes/$id/edit'
   id:
@@ -242,21 +262,23 @@ export interface FileRouteTypes {
     | '/'
     | '/dashboard'
     | '/notes'
+    | '/schedules'
     | '/shared'
     | '/tasks'
     | '/agenda'
     | '/login'
     | '/profile'
     | '/register'
-    | '/schedules'
     | '/stats'
     | '/dashboard/stats'
     | '/notes/history'
+    | '/schedules/$id'
     | '/shared/$userId'
     | '/tasks/$id'
     | '/tasks/new'
     | '/dashboard/'
     | '/notes/'
+    | '/schedules/'
     | '/tasks/'
     | '/notes/$id/edit'
   fileRoutesById: FileRoutesById
@@ -265,13 +287,13 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   DashboardRouteRoute: typeof DashboardRouteRouteWithChildren
   NotesRouteRoute: typeof NotesRouteRouteWithChildren
+  SchedulesRouteRoute: typeof SchedulesRouteRouteWithChildren
   SharedRouteRoute: typeof SharedRouteRouteWithChildren
   TasksRouteRoute: typeof TasksRouteRouteWithChildren
   AgendaRoute: typeof AgendaRoute
   LoginRoute: typeof LoginRoute
   ProfileRoute: typeof ProfileRoute
   RegisterRoute: typeof RegisterRoute
-  SchedulesRoute: typeof SchedulesRoute
   StatsRoute: typeof StatsRoute
 }
 
@@ -282,13 +304,6 @@ declare module '@tanstack/react-router' {
       path: '/stats'
       fullPath: '/stats'
       preLoaderRoute: typeof StatsRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/schedules': {
-      id: '/schedules'
-      path: '/schedules'
-      fullPath: '/schedules'
-      preLoaderRoute: typeof SchedulesRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/register': {
@@ -333,6 +348,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SharedRouteRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/schedules': {
+      id: '/schedules'
+      path: '/schedules'
+      fullPath: '/schedules'
+      preLoaderRoute: typeof SchedulesRouteRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/notes': {
       id: '/notes'
       path: '/notes'
@@ -360,6 +382,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/tasks/'
       preLoaderRoute: typeof TasksIndexRouteImport
       parentRoute: typeof TasksRouteRoute
+    }
+    '/schedules/': {
+      id: '/schedules/'
+      path: '/'
+      fullPath: '/schedules/'
+      preLoaderRoute: typeof SchedulesIndexRouteImport
+      parentRoute: typeof SchedulesRouteRoute
     }
     '/notes/': {
       id: '/notes/'
@@ -395,6 +424,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/shared/$userId'
       preLoaderRoute: typeof SharedUserIdRouteImport
       parentRoute: typeof SharedRouteRoute
+    }
+    '/schedules/$id': {
+      id: '/schedules/$id'
+      path: '/$id'
+      fullPath: '/schedules/$id'
+      preLoaderRoute: typeof SchedulesIdRouteImport
+      parentRoute: typeof SchedulesRouteRoute
     }
     '/notes/history': {
       id: '/notes/history'
@@ -450,6 +486,20 @@ const NotesRouteRouteWithChildren = NotesRouteRoute._addFileChildren(
   NotesRouteRouteChildren,
 )
 
+interface SchedulesRouteRouteChildren {
+  SchedulesIdRoute: typeof SchedulesIdRoute
+  SchedulesIndexRoute: typeof SchedulesIndexRoute
+}
+
+const SchedulesRouteRouteChildren: SchedulesRouteRouteChildren = {
+  SchedulesIdRoute: SchedulesIdRoute,
+  SchedulesIndexRoute: SchedulesIndexRoute,
+}
+
+const SchedulesRouteRouteWithChildren = SchedulesRouteRoute._addFileChildren(
+  SchedulesRouteRouteChildren,
+)
+
 interface SharedRouteRouteChildren {
   SharedUserIdRoute: typeof SharedUserIdRoute
 }
@@ -482,13 +532,13 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   DashboardRouteRoute: DashboardRouteRouteWithChildren,
   NotesRouteRoute: NotesRouteRouteWithChildren,
+  SchedulesRouteRoute: SchedulesRouteRouteWithChildren,
   SharedRouteRoute: SharedRouteRouteWithChildren,
   TasksRouteRoute: TasksRouteRouteWithChildren,
   AgendaRoute: AgendaRoute,
   LoginRoute: LoginRoute,
   ProfileRoute: ProfileRoute,
   RegisterRoute: RegisterRoute,
-  SchedulesRoute: SchedulesRoute,
   StatsRoute: StatsRoute,
 }
 export const routeTree = rootRouteImport

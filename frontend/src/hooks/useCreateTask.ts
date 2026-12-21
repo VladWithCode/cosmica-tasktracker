@@ -4,9 +4,8 @@ import { toast } from "sonner";
 import { apiRequest } from "@/lib/api";
 import { todayDateString } from "@/lib/date";
 import { toScheduleInput, toTaskBody, type TaskFormValues } from "@/lib/schemas/taskForm";
-import { schedulesQueryKey } from "@/queries/schedules";
+import { createSchedule, schedulesQueryKey } from "@/queries/schedules";
 import { TasksQueryKeys } from "@/queries/tasks";
-import { createSchedule } from "@/services/schedules";
 import { useOwnerStore } from "@/stores/owner";
 
 /** Creates a one-day task or a routine, then opens the day where it shows. */

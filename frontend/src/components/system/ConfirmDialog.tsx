@@ -39,7 +39,7 @@ export function ConfirmDialog({
                     type="button"
                     variant="outline"
                 >
-                    Cancelar
+                    Volver
                 </Button>
                 <Button
                     disabled={pending}

@@ -4,12 +4,17 @@ import { SystemWindow } from "@/components/system/SystemWindow";
 import { TaskForm } from "@/components/tasks/TaskForm";
 import { useCreateTask } from "@/hooks/useCreateTask";
 import { todayDateString } from "@/lib/date";
-import { defaultTaskFormValues } from "@/lib/schemas/taskForm";
+import { defaultTaskFormValues, waterPreset, waterTargets } from "@/lib/schemas/taskForm";
 import { accessForOwner, ownerName } from "@/queries/owner";
 import { getSharedWithMeOpts } from "@/queries/sharing";
 import { useOwnerStore } from "@/stores/owner";
 
-export function TaskNewPage({ date }: { date: string | undefined }) {
+interface TaskNewPageProps {
+    date: string | undefined;
+    type: "habilidad" | "agua" | undefined;
+}
+
+export function TaskNewPage({ date, type }: TaskNewPageProps) {
     const navigate = useNavigate();
     const createTask = useCreateTask();
     const viewedOwnerId = useOwnerStore((state) => state.ownerId);
@@ -27,10 +32,18 @@ export function TaskNewPage({ date }: { date: string | undefined }) {
                     </div>
                 ) : (
                     <TaskForm
-                        defaultValues={defaultTaskFormValues(
-                            date ?? todayDateString(),
-                            viewed.canCreate ? viewed.ownerId : null,
-                        )}
+                        defaultValues={{
+                            ...defaultTaskFormValues(
+                                date ?? todayDateString(),
+                                viewed.canCreate ? viewed.ownerId : null,
+                            ),
+                            ...(type && { kind: "routine" }),
+                            ...(type === "agua" && {
+                                ...waterPreset,
+                                goal: "water",
+                                targetCount: waterTargets.vasos,
+                            }),
+                        }}
                         error={createTask.error?.message}
                         onCancel={() => void navigate({ to: "/tasks" })}
                         onSubmit={(values) => createTask.mutate(values)}

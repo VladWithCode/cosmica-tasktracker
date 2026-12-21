@@ -1,10 +1,13 @@
-import { useState, type ReactNode } from "react";
+import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
-import { BellRing, Eye, SquarePen, Trash2 } from "lucide-react";
+import { BellRing, SquarePen, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { AppShell } from "@/components/layout/AppShell";
+import { Chip } from "@/components/system/Chip";
 import { ConfirmDialog } from "@/components/system/ConfirmDialog";
+import { Facts } from "@/components/system/Facts";
+import { ReadOnlyNote } from "@/components/system/ReadOnlyNote";
 import { SystemError } from "@/components/system/SystemError";
 import { SystemWindow } from "@/components/system/SystemWindow";
 import { CounterButtons } from "@/components/tasks/CounterButtons";
@@ -88,10 +91,10 @@ function TaskDetail({ task }: { task: Task }) {
                         <div className="mt-2 flex flex-wrap items-center gap-2">
                             <TaskStatusLabel status={task.status} />
                             {task.isRequired ? (
-                                <Chip className="border-primary/40 text-primary-text">Obligatoria</Chip>
+                                <Chip>Obligatoria</Chip>
                             ) : null}
                             {task.priority === "urgent" || task.priority === "high" ? (
-                                <Chip className="border-destructive/50 text-destructive">Urgente</Chip>
+                                <Chip tone="alert">Urgente</Chip>
                             ) : null}
                         </div>
                         {task.description ? (
@@ -133,10 +136,9 @@ function TaskDetail({ task }: { task: Task }) {
                             status={task.status}
                         />
                     ) : (
-                        <p className="flex items-center gap-2 rounded-sm border border-primary/25 bg-secondary/60 px-3 py-2 text-sm text-muted-foreground">
-                            <Eye aria-hidden className="size-4 shrink-0" />
+                        <ReadOnlyNote>
                             Solo lectura: tu aliado no te dio permiso para cambiar sus misiones.
-                        </p>
+                        </ReadOnlyNote>
                     )}
 
                     {access?.canPing && !isSettled(task.status) ? (
@@ -288,33 +290,7 @@ function TaskFacts({ task }: { task: Task }) {
         facts.push(["Completada", formatClock(task.completedAt)]);
     }
 
-    return (
-        <dl className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-            {facts.map(([label, value]) => (
-                <div className="rounded-sm border border-primary/25 px-3 py-2" key={label}>
-                    <dt className="text-xs font-bold uppercase tracking-[0.14em] text-muted-foreground">
-                        {label}
-                    </dt>
-                    <dd className="mt-0.5 break-words font-semibold tabular-nums text-foreground">
-                        {value}
-                    </dd>
-                </div>
-            ))}
-        </dl>
-    );
-}
-
-function Chip({ children, className }: { children: ReactNode; className: string }) {
-    return (
-        <span
-            className={cn(
-                "rounded-sm border px-1.5 py-0.5 text-[0.6875rem] font-bold uppercase tracking-[0.14em]",
-                className,
-            )}
-        >
-            {children}
-        </span>
-    );
+    return <Facts facts={facts} />;
 }
 
 function formatTimeRange(task: Task) {

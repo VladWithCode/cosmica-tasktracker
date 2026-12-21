@@ -1,3 +1,5 @@
+import type { TaskStatus } from "@/types/task";
+
 /** Canonical priorities after FASE H migration. "high"/"low" are legacy DB values kept for display compat. */
 export type Priority = "urgent" | "medium";
 export type LegacyPriority = Priority | "high" | "low";
@@ -15,33 +17,38 @@ export type LegacyRepeatFrequency =
     | "bimonthly"
     | "yearly";
 
+/** The server leaves out empty values. */
 export interface Schedule {
     id: string;
     userId: string;
     createdBy: string;
     title: string;
-    description: string;
-    startTime: string | null;
-    endTime: string | null;
-    startDate: string | null;
-    endDate: string | null;
-    duration: number;
-    durationMinutes: number;
-    targetCount: number | null;
-    required: boolean;
-    isRequired: boolean;
-    repeating: boolean;
-    repeatFrequency: LegacyRepeatFrequency;
-    repeatWeekdays: number[];
-    repeatInterval: number;
-    repeatEndDate: string | null;
-    frequency: ScheduleFrequency;
-    frequencyConfig: Record<string, unknown>;
-    category: string;
+    description?: string;
+    startTime?: string;
+    endTime?: string;
+    startDate?: string;
+    endDate?: string;
+    durationMinutes?: number;
+    targetCount?: number;
+    isRequired?: boolean;
+    repeating?: boolean;
+    repeatFrequency?: LegacyRepeatFrequency;
+    repeatWeekdays?: number[];
+    repeatInterval?: number;
+    frequency?: ScheduleFrequency;
+    frequencyConfig?: Record<string, unknown>;
+    category?: string;
     status: ScheduleStatus;
     priority: LegacyPriority;
-    createdAt: string;
-    updatedAt: string;
+}
+
+export interface ScheduleHistory {
+    entries: Array<{ task_id: string; date: string; status_level: TaskStatus }>;
+    total: number;
+    completed: number;
+    percentage: number;
+    current_streak: number;
+    best_streak: number;
 }
 
 export interface CreateScheduleInput {
