@@ -193,6 +193,29 @@ func TestDismissedRoutineTaskStaysDismissedAndCounts(t *testing.T) {
 	}
 }
 
+func TestStartedTaskStaysInProgress(t *testing.T) {
+	router := setupAuthRouteTest(t)
+	_, cookies := gapUsers(t, router, "gapstart")
+	owner := cookies[0]
+
+	open := createRouteSchedule(t, router, owner, "Started, no window", "", "")
+	past := createRouteSchedule(t, router, owner, "Started, window closed", "00:00", "00:01")
+	today := time.Now().Format("2006-01-02")
+
+	for _, scheduleID := range []string{open.Data.Schedule.ID, past.Data.Schedule.ID} {
+		task := gapTodayItem(t, router, owner, scheduleID)
+		gapRequest(t, router, http.MethodPut, "/api/v1/tasks/"+task.ID, map[string]string{"status": "in_progress"}, owner, http.StatusOK)
+
+		if item := gapTodayItem(t, router, owner, scheduleID); item.StatusLevel != "in_progress" {
+			t.Fatalf("expected in_progress after loading today, got %s", item.StatusLevel)
+		}
+		gapRequest(t, router, http.MethodGet, "/api/v1/tasks/day?date="+today, nil, owner, http.StatusOK)
+		if item := gapTodayItem(t, router, owner, scheduleID); item.StatusLevel != "in_progress" {
+			t.Fatalf("expected in_progress after loading the day, got %s", item.StatusLevel)
+		}
+	}
+}
+
 func TestSharedManagerCanEditPauseAndCancelRoutine(t *testing.T) {
 	router := setupAuthRouteTest(t)
 	usernames, cookies := gapUsers(t, router, "gapschedowner", "gapschedmanager", "gapschedviewer")

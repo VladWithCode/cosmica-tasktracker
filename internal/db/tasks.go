@@ -43,8 +43,7 @@ func ValidateTaskStatus(status TaskStatus) error {
 	}
 }
 
-// IsSettled reports whether a status was set by the user or already resolved,
-// so serve-time inference must not overwrite it.
+// IsSettled reports whether a task has a final status for its day.
 func (status TaskStatus) IsSettled() bool {
 	switch status {
 	case TaskStatusCompleted, TaskStatusSkipped, TaskStatusFailed, TaskStatusDismissed:
@@ -248,8 +247,8 @@ func CreateUsersTodayTasks(ctx context.Context, userID string) ([]*DetailedTask,
 			// Only apply status transitions that make sense at serve-time.
 			// A pending task whose time window has passed becomes "skipped" (missed),
 			// not "failed" — failed should require explicit user action.
-			// Settled tasks (completed, skipped, failed, dismissed) are never overwritten.
-			if !task.Status.IsSettled() {
+			// Any other status was set by the user or already resolved, so it stays.
+			if task.Status == TaskStatusPending {
 				task.Status = determineTaskStatus(task.EffectiveSchedule(scheduleTask), today)
 			}
 			if existingTask != nil {
@@ -295,7 +294,7 @@ func CreateUserTasksForDate(ctx context.Context, userID string, date time.Time) 
 				task = existingTask
 			}
 
-			if !task.Status.IsSettled() {
+			if task.Status == TaskStatusPending {
 				task.Status = determineTaskStatus(task.EffectiveSchedule(scheduleTask), date)
 			}
 			if existingTask != nil {
@@ -550,8 +549,7 @@ func daysInMonth(year int, month time.Month) int {
 //   - TaskStatusPending — the window hasn't closed yet (or no window defined).
 //   - TaskStatusSkipped — the task's end time has passed and it was never started.
 //
-// Callers are responsible for NOT applying this to tasks that are already
-// completed, skipped, or failed (explicit user actions).
+// Callers must apply this to pending tasks only.
 func determineTaskStatus(scheduleTask *ScheduleTask, now time.Time) TaskStatus {
 	if scheduleTask.StartTime.IsZero() && scheduleTask.EndTime.IsZero() {
 		return TaskStatusPending
