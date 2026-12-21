@@ -2,7 +2,7 @@
 
 Branch: `feat/redesign`
 Started: 2026-10-30
-Status: Phases 1–3 complete; next is phase 4 (task flows)
+Status: Phases 1–3 complete; phase 3b (features from `main`) in progress
 
 This document is the source of truth for the redesign. It records the design
 decisions, the reasons behind them, and the order of work. Update the progress
@@ -99,11 +99,13 @@ What exists today, observed on `main` at `feed7f8`:
    accessibility by the skill. WCAG AA contrast in both themes, glow never
    carries readability, visible focus, 44×44 px touch targets, and
    `prefers-reduced-motion` turns off all decorative motion.
-8. **No behavior changes.** The redesign touches presentation, copy,
-   navigation and the default theme only. Queries, mutations, routes and API contracts stay as they
-   are.
+8. **Same functionality as `main`.** The client on `main` gained features
+   while this branch was in progress. All of them are in scope here, with this
+   branch's look, routes and glossary. `docs/redesign-handoff.md` lists them.
+   (Until 2026-12-21 this goal read "No behavior changes".)
 
-Non-goals: new features (no XP, levels or rewards logic), backend changes,
+Non-goals: features that `main` does not have (no XP, levels or rewards
+logic), backend changes beyond the ones from `main` and the `in_progress` fix,
 changing route paths, adding an animation library, using assets from the
 series.
 
@@ -431,6 +433,7 @@ Glossary (use these words everywhere, one term per concept):
 | Register | Despertar |
 | Login | Acceso al sistema |
 | Logout | Desconectar |
+| Task dismissed for the day (`dismissed`) | Descartar por hoy / Descartada |
 
 Copy table (extend per screen during implementation):
 
@@ -444,6 +447,7 @@ Copy table (extend per screen during implementation):
 | Complete button | aria-label "Completar misión" |
 | Cleared | `COMPLETADA`; toast `[ AVISO ] Misión completada.` |
 | Failed / skipped | `FALLIDA` / `OMITIDA` |
+| Dismissed | button "Descartar por hoy", label `DESCARTADA`; toast `[ AVISO ] Misión descartada por hoy.` + "Deshacer" |
 | New task FAB / page | "Nueva misión" · `[ NUEVA MISIÓN ]` · submit "Aceptar misión" |
 | Task detail | `[ INFORMACIÓN DE LA MISIÓN ]` |
 | Delete task | "Abandonar misión" (alert window confirm) |
@@ -561,15 +565,19 @@ commit.
       Fixed: timeline marked failed/skipped tasks as "en curso"; they now
       show as Fallida/Omitida and never become the active task.
       Unscheduled tasks show "Sin horario" instead of the creation time.
+- [ ] **Phase 3b – Foundations and Misiones features.** Backend commits from
+      `main`, `in_progress` fix, compatibility fixes (handoff section 3),
+      shared data layer, Misiones features (handoff section 4.1).
 - [ ] **Phase 4 – Task flows.** `/tasks/new` (`TaskNewPage`, `createTask`),
-      `/tasks/$id` (`TaskDetailPage`).
+      `/tasks/$id` (`TaskDetailPage`). Features: handoff section 4.2.
 - [ ] **Phase 5 – Agenda and notes.** `/agenda`, `DayCalendar`,
       `AgendaCalendar`, `/notes/*`, `NoteCard`, `NoteForm`,
-      `QuickNoteDialog`, `NotesCalendar`.
+      `QuickNoteDialog`, `NotesCalendar`. Features: handoff section 4.3.
 - [ ] **Phase 6 – Routines, stats, profile, sharing, auth.** `/schedules`
       (`RoutineConfigurationPage`), `/stats` (`WeeklyStatsPage`, chart
       tokens), `/profile` (`ProfilePage`, `SharingSettings`,
       `NotificationInbox`), `/shared/$userId`, `/login`, `/register`.
+      Features: handoff sections 4.4 to 4.7.
 - [ ] **Phase 7 – Cleanup.** Remove MD3 tokens, `MaterialIcon`, Material
       Symbols CSS and font link, old `bg-dots`/`timeline-progress` CSS.
       Remove unused `components/ui/sidebar.tsx`, `hooks/use-mobile.ts` and
@@ -673,3 +681,8 @@ product name is Cosmica Tasktracker.
 | 2026-10-30 | No `SystemMessage` wrapper; style `Toaster` globally, prefix by toast type, top-center | All existing toast calls get the look with zero call-site changes; top-center avoids bottom nav and FAB |
 | 2026-10-30 | Glow shadows reference `--glow` inside the utility, alphas per theme | Lets alert/success windows and toasts re-tint glow with one variable |
 | 2026-10-30 | `surface-container-lowest` aliases to `card`, not `background` | Old light value was white; keeps inputs and wells on white in the primary theme |
+| 2026-12-21 | Features and backend changes from `main` are in scope; the look stays | User decision; replaces "No behavior changes" |
+| 2026-12-21 | Phases 4–6 restyle each screen and add its features together | User decision; each screen is touched once |
+| 2026-12-21 | `dismissed` is "Descartar por hoy" / "Descartada" | User decision; clear without game knowledge, distinct from "Abandonar misión" (delete) |
+| 2026-12-21 | A started task keeps `in_progress` on the server | User decision; before, loading the day reset it, so "Iniciar" had no lasting effect |
+| 2026-12-21 | Owner switcher on Misiones, Itinerario, Habilidades and Estado | User decision; `/shared/$userId` selects the ally and stays as entry point |
