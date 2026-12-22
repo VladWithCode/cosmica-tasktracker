@@ -317,22 +317,24 @@ semanales").
 | Habilidades | `/schedules` | Rutinas | `Repeat` |
 | Estado | `/stats` | Estadísticas | `ChartColumn` |
 
-- **Mobile (< md):** fixed bottom bar styled as a console strip (1 px top
-  line in `--primary` at 40%, background `--card` at 90% + blur). 5 items,
-  icon + label. Active item: `--primary-text`, glow underline, and
-  `aria-current="page"`. Height 64 px plus `env(safe-area-inset-bottom)`.
-  Content gets matching bottom padding. Light theme: `--card` at 92%, top
-  line in `--primary` at 30%.
+- **Mobile (< md):** the floating menu (`components/layout/FloatingMenu.tsx`),
+  adapted from the Apple redesign. A 56 px button at the bottom right opens
+  label + icon items over a dimmed screen: the 5 destinations on top, a
+  divider, then the create actions next to the thumb. The current screen has
+  an accent border and `aria-current="page"`. The backdrop, the button,
+  Escape or any item closes it. It is a Radix `DropdownMenu`, which gives
+  arrow keys, focus return and scrolling on low screens.
 - **Desktop (md+):** left sidebar as a tall system window with the same 5
   items, app name in Orbitron at top, profile and theme toggle at the bottom.
   Plain `<aside>` (`components/layout/SideNav.tsx`), not shadcn
   `components/ui/sidebar.tsx`: no collapse, cookie state or shortcut is
-  needed, and mobile uses the bottom nav instead of a sheet.
+  needed, and mobile uses the floating menu instead of a sheet.
 - **Top bar:** page title in Orbitron, back button when `showBackButton`,
   profile and theme toggle on mobile only.
-- **FAB:** create-only: "Nueva misión" (`/tasks/new`) and "Nueva entrada"
-  (quick note dialog). Square-ish glowing button above the bottom nav on
-  mobile. Keep its outside-click, Escape and quick-note redirect logic.
+- **Create actions:** "Nueva misión" (`/tasks/new`; "Habilidad para …" when
+  the chosen ally allows it) and "Nueva entrada" (quick note dialog, which
+  opens `/notes` after saving if the current screen does not list the note).
+  On desktop the floating menu holds only these two.
 - **Timeline becomes a toggle inside Misiones.** `/tasks` gets a segmented
   control in the `[ MISIÓN DIARIA ]` title bar: "Lista" / "Línea de tiempo".
   The view lives in a search param, `/tasks?vista=lista|linea` (default
@@ -364,7 +366,7 @@ New presentational components in `frontend/src/components/system/`:
   (`components/ui/sonner.tsx`) is styled as a system window and adds the
   `[ AVISO ]` / `[ ALERTA ]` line from the toast type with CSS, so every
   existing `toast.*()` call gets the look without changes. Placed
-  top-center below the top bar so it never covers the bottom nav or FAB.
+  top-center below the top bar so it never covers the floating menu.
   Error/warning toasts tint frame, glow and icon.
 
 Restyled existing components:
@@ -683,7 +685,7 @@ Reuse an existing row before adding a new one.
 - [ ] Glow budget respected (one glowing group per region); body text never
       glows
 - [ ] No horizontal scroll at 375 px; checked at 375, 768, 1024, 1440 px
-- [ ] Bottom nav does not cover content; safe-area insets respected
+- [ ] Floating menu button does not cover the end of the content; safe-area insets respected
 - [ ] Loading, empty and error states present; skeletons reserve space
 - [ ] Reduced motion: no window-open, stagger or flash animations
 - [ ] No raw hex, `rgba()`, or inline glow shadows in components
@@ -743,3 +745,4 @@ product name is Cosmica Tasktracker.
 | 2026-12-21 | A started task keeps `in_progress` on the server | User decision; before, loading the day reset it, so "Iniciar" had no lasting effect |
 | 2026-12-21 | Owner switcher on Misiones, Itinerario, Habilidades and Estado | User decision; `/shared/$userId` selects the ally and stays as entry point |
 | 2026-12-21 | Merge `main` with its backend and this branch's whole frontend | User decision; `docs/redesign-apple.md` describes the frontend that this one replaces |
+| 2026-12-21 | Floating menu replaces the phone bottom bar; the sidebar stays from `md` up | User decision: use the approach of the Apple redesign. The marked item and the top bar title answer the "no location indicator" problem of the first menu |

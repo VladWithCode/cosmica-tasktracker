@@ -35,7 +35,7 @@ export function StatsPage({ range, onRangeChange }: StatsPageProps) {
 
     return (
         <AppShell ownerSwitcher title="Estado">
-            <main className="mx-auto min-h-full max-w-3xl space-y-6 px-4 pb-36 pt-6 sm:px-6">
+            <main className="mx-auto min-h-full max-w-3xl space-y-6 px-4 pb-28 pt-6 sm:px-6">
                 <ChoiceGroup
                     className="grid-cols-3"
                     label="Periodo"

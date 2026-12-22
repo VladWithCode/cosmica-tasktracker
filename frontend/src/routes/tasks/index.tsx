@@ -50,7 +50,7 @@ function RouteComponent() {
 
     return (
         <AppShell ownerSwitcher title="Misiones">
-            <main className="mx-auto min-h-full max-w-3xl px-4 pb-36 pt-6 sm:px-6">
+            <main className="mx-auto min-h-full max-w-3xl px-4 pb-28 pt-6 sm:px-6">
                 {isError ? (
                     <SystemError
                         message={error?.message || "No se pudieron cargar las misiones."}

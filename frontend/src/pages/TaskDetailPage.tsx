@@ -39,7 +39,7 @@ export function TaskDetailPage({ taskId }: { taskId: string }) {
 
     return (
         <AppShell showBackButton title="Misión">
-            <main className="mx-auto min-h-full max-w-3xl space-y-6 px-4 pb-36 pt-6 sm:px-6">
+            <main className="mx-auto min-h-full max-w-3xl space-y-6 px-4 pb-28 pt-6 sm:px-6">
                 {data ? <TaskDetail key={data.task.id} task={data.task} /> : null}
                 {!data && isError ? (
                     <SystemError message={error.message} onRetry={() => void refetch()} />

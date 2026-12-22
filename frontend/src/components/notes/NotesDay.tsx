@@ -29,7 +29,7 @@ export function NotesDay({ date }: { date: string }) {
     const goToDate = (next: string) => void navigate({ to: "/notes/history", search: { date: next } });
 
     return (
-        <main className="mx-auto min-h-full max-w-3xl px-4 pb-36 sm:px-6">
+        <main className="mx-auto min-h-full max-w-3xl px-4 pb-28 sm:px-6">
             <DayNavHeader
                 actions={
                     isToday ? (

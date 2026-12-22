@@ -44,7 +44,7 @@ export function DayCalendar({
     const year = parseDateString(today).getFullYear();
 
     return (
-        <main className="mx-auto min-h-full max-w-3xl px-4 pb-36 pt-6 sm:px-6">
+        <main className="mx-auto min-h-full max-w-3xl px-4 pb-28 pt-6 sm:px-6">
             <SystemWindow
                 actions={
                     <Button onClick={() => onSelectDate(today)} size="touch" type="button" variant="outline">

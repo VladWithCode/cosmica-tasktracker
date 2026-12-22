@@ -1,6 +1,5 @@
 import type { ReactNode } from "react";
-import { BottomNav } from "@/components/layout/BottomNav";
-import { FloatingActionButton } from "@/components/layout/FloatingActionButton";
+import { FloatingMenu } from "@/components/layout/FloatingMenu";
 import { SideNav } from "@/components/layout/SideNav";
 import { TopAppBar } from "@/components/layout/TopAppBar";
 import { useShortcuts } from "@/hooks/useShortcuts";
@@ -42,15 +41,14 @@ export function AppShell({
                 />
                 <div
                     className={cn(
-                        "relative min-h-0 overflow-y-auto pb-[calc(4rem+env(safe-area-inset-bottom))] md:pb-0",
+                        "relative min-h-0 overflow-y-auto pb-[env(safe-area-inset-bottom)]",
                         contentClassName,
                     )}
                 >
                     {children}
                 </div>
             </div>
-            <BottomNav className="md:hidden" />
-            <FloatingActionButton />
+            <FloatingMenu />
         </div>
     );
 }

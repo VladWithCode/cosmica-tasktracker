@@ -46,7 +46,7 @@ export function AgendaDay({ date }: { date: string }) {
     );
 
     return (
-        <main className="mx-auto min-h-full max-w-3xl px-4 pb-36 sm:px-6">
+        <main className="mx-auto min-h-full max-w-3xl px-4 pb-28 sm:px-6">
             <DayNavHeader
                 actions={
                     access.canCreate ? (

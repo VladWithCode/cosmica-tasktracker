@@ -22,7 +22,7 @@ export function TaskNewPage({ date, type }: TaskNewPageProps) {
     const viewed = accessForOwner(viewedOwnerId, grants);
 
     return (
-        <main className="mx-auto min-h-full max-w-3xl px-4 pb-36 pt-6 sm:px-6">
+        <main className="mx-auto min-h-full max-w-3xl px-4 pb-28 pt-6 sm:px-6">
             <SystemWindow glow="md" subtitle="Acepta una misión o entrena una habilidad" title="Nueva misión">
                 {isPending ? (
                     <div aria-label="Cargando datos del Sistema" className="space-y-4" role="status">

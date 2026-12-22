@@ -28,7 +28,7 @@ export function ProfilePage() {
     const logout = useLogout();
 
     return (
-        <main className="mx-auto min-h-full max-w-3xl space-y-6 px-4 pb-36 pt-6 sm:px-6">
+        <main className="mx-auto min-h-full max-w-3xl space-y-6 px-4 pb-28 pt-6 sm:px-6">
             {isLoading ? (
                 <div
                     aria-label="Cargando datos del Sistema"

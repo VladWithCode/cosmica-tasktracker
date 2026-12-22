@@ -33,7 +33,7 @@ function RouteComponent() {
 
     return (
         <AppShell showBackButton title="Aliado">
-            <main className="mx-auto min-h-full max-w-3xl px-4 pb-36 pt-6 sm:px-6">
+            <main className="mx-auto min-h-full max-w-3xl px-4 pb-28 pt-6 sm:px-6">
                 {isFetching || hasAccess ? (
                     <div
                         aria-label="Cargando datos del Sistema"

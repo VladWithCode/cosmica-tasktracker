@@ -27,7 +27,7 @@ function NoteEditRoute() {
 
     return (
         <AppShell showBackButton title="Editar entrada">
-            <main className="mx-auto min-h-full max-w-3xl px-4 pb-36 pt-6 sm:px-6">
+            <main className="mx-auto min-h-full max-w-3xl px-4 pb-28 pt-6 sm:px-6">
                 {note ? (
                     <SystemWindow glow="md" subtitle="La fecha de la nota no cambia" title="Editar entrada">
                         <NoteForm
