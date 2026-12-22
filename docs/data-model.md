@@ -58,6 +58,10 @@ Other canonical task fields added for the domain model:
 
 The table has database triggers that reject `UPDATE` and `DELETE`, so completed task history is immutable.
 
+## `character_models`
+
+The 3D model that a superadmin assigned to an account, stored as the GLB file itself. `user_id` is the primary key, so an account has at most one. An account without a row uses the default character, which the frontend ships. Deleting the account deletes its model. See [`character-models.md`](character-models.md).
+
 ## Synchronization rules
 
 Synchronization is currently handled in repository/database write logic, not by database triggers:

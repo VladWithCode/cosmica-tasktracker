@@ -28,7 +28,7 @@ function itemDelay(distanceFromButton: number) {
 }
 
 /**
- * The main menu. On phones it holds the five screens and the create actions.
+ * The main menu. On phones it holds the six screens and the create actions.
  * From `md` up the sidebar has the screens, so only the create actions stay.
  */
 export function FloatingMenu() {

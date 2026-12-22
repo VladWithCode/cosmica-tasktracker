@@ -17,6 +17,10 @@ export default defineConfig({
             // Keep this name: installed clients only update from /service-worker.js.
             filename: 'service-worker.ts',
             strategies: 'injectManifest',
+            injectManifest: {
+                // three.js: the pages with the 3D character download it when they open.
+                globIgnores: ['**/characterScene-*.js'],
+            },
             injectRegister: 'auto',
             devOptions: {
                 enabled: true,

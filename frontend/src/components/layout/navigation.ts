@@ -1,8 +1,8 @@
-import { CalendarDays, ChartColumn, NotebookPen, Repeat, Swords, type LucideIcon } from "lucide-react";
+import { CalendarDays, ChartColumn, NotebookPen, PersonStanding, Repeat, Swords, type LucideIcon } from "lucide-react";
 
 export interface NavItem {
     label: string;
-    to: "/tasks" | "/agenda" | "/notes" | "/schedules" | "/stats";
+    to: "/tasks" | "/agenda" | "/notes" | "/schedules" | "/stats" | "/character";
     icon: LucideIcon;
 }
 
@@ -12,4 +12,5 @@ export const primaryNav: NavItem[] = [
     { label: "Bitácora", to: "/notes", icon: NotebookPen },
     { label: "Habilidades", to: "/schedules", icon: Repeat },
     { label: "Estado", to: "/stats", icon: ChartColumn },
+    { label: "Personaje", to: "/character", icon: PersonStanding },
 ];

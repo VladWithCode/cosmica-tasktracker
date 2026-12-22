@@ -13,6 +13,7 @@ import { Route as StatsRouteImport } from './routes/stats'
 import { Route as RegisterRouteImport } from './routes/register'
 import { Route as ProfileRouteImport } from './routes/profile'
 import { Route as LoginRouteImport } from './routes/login'
+import { Route as CharacterRouteImport } from './routes/character'
 import { Route as AgendaRouteImport } from './routes/agenda'
 import { Route as TasksRouteRouteImport } from './routes/tasks/route'
 import { Route as SharedRouteRouteImport } from './routes/shared/route'
@@ -30,6 +31,7 @@ import { Route as SharedUserIdRouteImport } from './routes/shared/$userId'
 import { Route as SchedulesIdRouteImport } from './routes/schedules/$id'
 import { Route as NotesHistoryRouteImport } from './routes/notes/history'
 import { Route as DashboardStatsRouteImport } from './routes/dashboard/stats'
+import { Route as AdminCharactersRouteImport } from './routes/admin/characters'
 import { Route as NotesIdIndexRouteImport } from './routes/notes/$id/index'
 import { Route as NotesIdEditRouteImport } from './routes/notes/$id/edit'
 
@@ -51,6 +53,11 @@ const ProfileRoute = ProfileRouteImport.update({
 const LoginRoute = LoginRouteImport.update({
   id: '/login',
   path: '/login',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CharacterRoute = CharacterRouteImport.update({
+  id: '/character',
+  path: '/character',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AgendaRoute = AgendaRouteImport.update({
@@ -138,6 +145,11 @@ const DashboardStatsRoute = DashboardStatsRouteImport.update({
   path: '/stats',
   getParentRoute: () => DashboardRouteRoute,
 } as any)
+const AdminCharactersRoute = AdminCharactersRouteImport.update({
+  id: '/admin/characters',
+  path: '/admin/characters',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const NotesIdIndexRoute = NotesIdIndexRouteImport.update({
   id: '/$id/',
   path: '/$id/',
@@ -157,10 +169,12 @@ export interface FileRoutesByFullPath {
   '/shared': typeof SharedRouteRouteWithChildren
   '/tasks': typeof TasksRouteRouteWithChildren
   '/agenda': typeof AgendaRoute
+  '/character': typeof CharacterRoute
   '/login': typeof LoginRoute
   '/profile': typeof ProfileRoute
   '/register': typeof RegisterRoute
   '/stats': typeof StatsRoute
+  '/admin/characters': typeof AdminCharactersRoute
   '/dashboard/stats': typeof DashboardStatsRoute
   '/notes/history': typeof NotesHistoryRoute
   '/schedules/$id': typeof SchedulesIdRoute
@@ -178,10 +192,12 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/shared': typeof SharedRouteRouteWithChildren
   '/agenda': typeof AgendaRoute
+  '/character': typeof CharacterRoute
   '/login': typeof LoginRoute
   '/profile': typeof ProfileRoute
   '/register': typeof RegisterRoute
   '/stats': typeof StatsRoute
+  '/admin/characters': typeof AdminCharactersRoute
   '/dashboard/stats': typeof DashboardStatsRoute
   '/notes/history': typeof NotesHistoryRoute
   '/schedules/$id': typeof SchedulesIdRoute
@@ -204,10 +220,12 @@ export interface FileRoutesById {
   '/shared': typeof SharedRouteRouteWithChildren
   '/tasks': typeof TasksRouteRouteWithChildren
   '/agenda': typeof AgendaRoute
+  '/character': typeof CharacterRoute
   '/login': typeof LoginRoute
   '/profile': typeof ProfileRoute
   '/register': typeof RegisterRoute
   '/stats': typeof StatsRoute
+  '/admin/characters': typeof AdminCharactersRoute
   '/dashboard/stats': typeof DashboardStatsRoute
   '/notes/history': typeof NotesHistoryRoute
   '/schedules/$id': typeof SchedulesIdRoute
@@ -231,10 +249,12 @@ export interface FileRouteTypes {
     | '/shared'
     | '/tasks'
     | '/agenda'
+    | '/character'
     | '/login'
     | '/profile'
     | '/register'
     | '/stats'
+    | '/admin/characters'
     | '/dashboard/stats'
     | '/notes/history'
     | '/schedules/$id'
@@ -252,10 +272,12 @@ export interface FileRouteTypes {
     | '/'
     | '/shared'
     | '/agenda'
+    | '/character'
     | '/login'
     | '/profile'
     | '/register'
     | '/stats'
+    | '/admin/characters'
     | '/dashboard/stats'
     | '/notes/history'
     | '/schedules/$id'
@@ -277,10 +299,12 @@ export interface FileRouteTypes {
     | '/shared'
     | '/tasks'
     | '/agenda'
+    | '/character'
     | '/login'
     | '/profile'
     | '/register'
     | '/stats'
+    | '/admin/characters'
     | '/dashboard/stats'
     | '/notes/history'
     | '/schedules/$id'
@@ -303,10 +327,12 @@ export interface RootRouteChildren {
   SharedRouteRoute: typeof SharedRouteRouteWithChildren
   TasksRouteRoute: typeof TasksRouteRouteWithChildren
   AgendaRoute: typeof AgendaRoute
+  CharacterRoute: typeof CharacterRoute
   LoginRoute: typeof LoginRoute
   ProfileRoute: typeof ProfileRoute
   RegisterRoute: typeof RegisterRoute
   StatsRoute: typeof StatsRoute
+  AdminCharactersRoute: typeof AdminCharactersRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -337,6 +363,13 @@ declare module '@tanstack/react-router' {
       path: '/login'
       fullPath: '/login'
       preLoaderRoute: typeof LoginRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/character': {
+      id: '/character'
+      path: '/character'
+      fullPath: '/character'
+      preLoaderRoute: typeof CharacterRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/agenda': {
@@ -458,6 +491,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DashboardStatsRouteImport
       parentRoute: typeof DashboardRouteRoute
     }
+    '/admin/characters': {
+      id: '/admin/characters'
+      path: '/admin/characters'
+      fullPath: '/admin/characters'
+      preLoaderRoute: typeof AdminCharactersRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/notes/$id/': {
       id: '/notes/$id/'
       path: '/$id'
@@ -557,10 +597,12 @@ const rootRouteChildren: RootRouteChildren = {
   SharedRouteRoute: SharedRouteRouteWithChildren,
   TasksRouteRoute: TasksRouteRouteWithChildren,
   AgendaRoute: AgendaRoute,
+  CharacterRoute: CharacterRoute,
   LoginRoute: LoginRoute,
   ProfileRoute: ProfileRoute,
   RegisterRoute: RegisterRoute,
   StatsRoute: StatsRoute,
+  AdminCharactersRoute: AdminCharactersRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

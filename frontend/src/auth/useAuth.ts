@@ -7,10 +7,14 @@ interface SessionData {
     user: User;
 }
 
-// Simple fetch to check if the user is authenticated
 export async function checkAuth(): Promise<boolean> {
+    return (await getSessionUser()) !== null;
+}
+
+/** The signed-in user, or null without a valid session. */
+export async function getSessionUser(): Promise<User | null> {
     try {
-        const data = await queryClient.fetchQuery({
+        const { data, ok } = await queryClient.fetchQuery({
             queryKey: ["session"],
             queryFn: async () => {
                 const res = await apiFetch("/api/v1/auth/me", {
@@ -25,8 +29,8 @@ export async function checkAuth(): Promise<boolean> {
             },
         });
 
-        return data.ok && data.data.error === null;
+        return ok && data.error === null ? (data.data?.user ?? null) : null;
     } catch {
-        return false;
+        return null;
     }
 }
