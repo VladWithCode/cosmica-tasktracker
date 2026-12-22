@@ -1,10 +1,11 @@
-import { createFileRoute, useRouter } from "@tanstack/react-router";
+import { createFileRoute } from "@tanstack/react-router";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { AppShell } from "@/components/layout/AppShell";
 import { NoteForm } from "@/components/notes/NoteForm";
 import { SystemError } from "@/components/system/SystemError";
 import { SystemWindow } from "@/components/system/SystemWindow";
+import { useGoBack } from "@/hooks/useGoBack";
 import { getNoteOpts, updateNoteMutationOpts } from "@/queries/notes";
 
 export const Route = createFileRoute("/notes/$id/edit")({
@@ -12,18 +13,10 @@ export const Route = createFileRoute("/notes/$id/edit")({
 });
 
 function NoteEditRoute() {
-    const router = useRouter();
+    const leave = useGoBack("/notes");
     const { id } = Route.useParams();
     const { data: note, error, isError, refetch } = useQuery(getNoteOpts(id));
     const updateNote = useMutation(updateNoteMutationOpts);
-
-    const leave = () => {
-        if (window.history.length > 1) {
-            router.history.back();
-        } else {
-            void router.navigate({ to: "/notes" });
-        }
-    };
 
     return (
         <AppShell showBackButton title="Editar entrada">

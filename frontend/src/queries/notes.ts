@@ -67,7 +67,10 @@ export const createNoteMutationOpts = mutationOptions({
 
 export const updateNoteMutationOpts = mutationOptions({
     mutationFn: ({ id, content }: { id: string; content: string }) => updateNote(id, content),
-    onSuccess: () => void invalidateNotes(),
+    onSuccess: (note) => {
+        queryClient.setQueryData(NotesQueryKeys.detail(note.id), note);
+        void invalidateNotes();
+    },
 });
 
 export function deleteNoteWithUndo(id: string) {

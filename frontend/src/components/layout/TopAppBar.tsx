@@ -1,8 +1,8 @@
-import { useRouter } from "@tanstack/react-router";
 import { ArrowLeft } from "lucide-react";
 import { OwnerSwitcher } from "@/components/layout/OwnerSwitcher";
 import { ProfileLink } from "@/components/layout/ProfileLink";
 import { ThemeToggle } from "@/components/layout/ThemeToggle";
+import { useGoBack } from "@/hooks/useGoBack";
 
 interface TopAppBarProps {
     ownerSwitcher?: boolean;
@@ -15,16 +15,7 @@ export function TopAppBar({
     showBackButton = false,
     title = "Cosmica Tasktracker",
 }: TopAppBarProps) {
-    const router = useRouter();
-
-    const handleBack = () => {
-        // If there's browser history, go back; otherwise navigate to /tasks as fallback
-        if (window.history.length > 1) {
-            router.history.back();
-        } else {
-            void router.navigate({ to: "/tasks" });
-        }
-    };
+    const handleBack = useGoBack("/tasks");
 
     return (
         <header className="sticky top-0 z-40 flex h-16 w-full items-center gap-3 border-b border-primary/30 bg-card/92 px-4 backdrop-blur-md sm:px-6">

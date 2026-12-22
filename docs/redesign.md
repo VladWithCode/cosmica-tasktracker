@@ -70,7 +70,7 @@ What exists today, observed on `main` at `feed7f8`:
 | `/tasks/new` | `pages/TaskNewPage.tsx` | Create routine/task |
 | `/tasks/$id` | `pages/TaskDetailPage.tsx` | Task detail and actions |
 | `/agenda` | `routes/agenda.tsx` | Day/calendar agenda |
-| `/notes`, `/notes/history`, `/notes/$id/edit` | `routes/notes/*` | Daily notes |
+| `/notes`, `/notes/history`, `/notes/$id`, `/notes/$id/edit` | `routes/notes/*` | Daily notes |
 | `/schedules` | `routes/schedules.tsx`, `pages/RoutineConfigurationPage.tsx` | Routine configuration |
 | `/stats` | `pages/WeeklyStatsPage.tsx` | Weekly statistics |
 | `/dashboard` | `pages/TimelineDashboard.tsx` | Timeline of today |
@@ -753,3 +753,4 @@ product name is Cosmica Tasktracker.
 | 2026-12-21 | Floating menu replaces the phone bottom bar; the sidebar stays from `md` up | User decision: use the approach of the Apple redesign. The marked item and the top bar title answer the "no location indicator" problem of the first menu |
 | 2026-12-21 | `/agenda` opens on today; its week strip opens into the month in place | User decision: work like the date selector of `main`. Swipe or arrows change the week; with the month open, the arrows change the month and keep the day number. The notes keep their month screen |
 | 2026-12-21 | Toasts move from top-center to bottom-left, beside the floating menu button | User decision; at the top they covered the date picker, and in `main` they cover the floating button |
+| 2026-12-21 | A note opens in a reading screen, `/notes/$id`; its card shows at most 6 lines | User request: read a note without the edit form. A route gives long notes the whole screen and works with the back button |
