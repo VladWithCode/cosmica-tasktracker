@@ -105,7 +105,7 @@ What exists today, observed on `main` at `feed7f8`:
    (Until 2026-12-21 this goal read "No behavior changes".)
 
 Non-goals: features that `main` does not have (no XP, levels or rewards
-logic), backend changes beyond the ones from `main` and the `in_progress` fix,
+logic; the character page shows example values only), backend changes beyond the ones from `main` and the `in_progress` fix,
 changing route paths, adding an animation library, using assets from the
 series.
 
@@ -304,7 +304,7 @@ functional.
 
 ### 3.7 Navigation and information architecture
 
-Primary destinations (5, matches the bottom-nav limit). Nav labels use the
+Primary destinations (6). Nav labels use the
 game voice (section 3.9). Each window shows a one-line subtitle in plain
 Spanish so the meaning stays clear (e.g. `[ HABILIDADES ]` → "Tus rutinas
 semanales").
@@ -316,15 +316,16 @@ semanales").
 | Bitácora | `/notes` | Notas | `NotebookPen` |
 | Habilidades | `/schedules` | Rutinas | `Repeat` |
 | Estado | `/stats` | Estadísticas | `ChartColumn` |
+| Personaje | `/character` | (new) | `PersonStanding` |
 
 - **Mobile (< md):** the floating menu (`components/layout/FloatingMenu.tsx`),
   adapted from the Apple redesign. A 56 px button at the bottom right opens
-  label + icon items over a dimmed screen: the 5 destinations on top, a
+  label + icon items over a dimmed screen: the 6 destinations on top, a
   divider, then the create actions next to the thumb. The current screen has
   an accent border and `aria-current="page"`. The backdrop, the button,
   Escape or any item closes it. It is a Radix `DropdownMenu`, which gives
   arrow keys, focus return and scrolling on low screens.
-- **Desktop (md+):** left sidebar as a tall system window with the same 5
+- **Desktop (md+):** left sidebar as a tall system window with the same 6
   items, app name in Orbitron at top, profile and theme toggle at the bottom.
   Plain `<aside>` (`components/layout/SideNav.tsx`), not shadcn
   `components/ui/sidebar.tsx`: no collapse, cookie state or shortcut is
@@ -431,6 +432,8 @@ Glossary (use these words everywhere, one term per concept):
 | Notes | Bitácora |
 | Agenda | Itinerario |
 | Stats | Estado |
+| 3D character and its sheet | Personaje |
+| Character skill (not a routine) | Talento |
 | Notifications | Mensajes del sistema |
 | Sharing / shared user | Aliados / Aliado |
 | Register | Despertar |
@@ -459,6 +462,7 @@ Copy table (extend per screen during implementation):
 | Notes history | `[ ARCHIVO DE BITÁCORA ]` |
 | Routines | `[ HABILIDADES ]` · "Tus rutinas semanales" |
 | Stats | `[ ESTADO ]` · "Tu rendimiento de la semana" |
+| Character | `[ PERSONAJE ]` · "Tus atributos y talentos · valores de ejemplo" |
 | Profile | `[ JUGADOR ]` · "Perfil y ajustes" |
 | Notifications | `[ MENSAJES DEL SISTEMA ]` |
 | Sharing settings | `[ ALIADOS ]` · "Comparte tus misiones" |
@@ -755,3 +759,9 @@ product name is Cosmica Tasktracker.
 | 2026-12-21 | Toasts move from top-center to bottom-left, beside the floating menu button | User decision; at the top they covered the date picker, and in `main` they cover the floating button |
 | 2026-12-21 | A note opens in a reading screen, `/notes/$id`; its card shows at most 6 lines | User request: read a note without the edit form. A route gives long notes the whole screen and works with the back button |
 | 2026-12-21 | The service worker file is `service-worker.ts`, the name that `main` uses | Installed clients check `/service-worker.js` for updates. With another name they keep the old cached app after a release |
+| 2026-12-22 | New screen `/character` ("Personaje") with a 3D character and a sheet of example values | User request. The real values are decided later; they live in `frontend/src/lib/character.ts` |
+| 2026-12-22 | Character skills are "Talentos", not "Habilidades" | "Habilidad" already means a routine |
+| 2026-12-22 | three.js loads only when `/character` opens, and the service worker does not precache it | It is as large as the rest of the app's code. `frontend/scripts/checkBundle.mjs` fails the build if this breaks |
+| 2026-12-22 | Models are compressed with 16-bit positions: `gltf-transform meshopt in.glb out.glb --level high --quantize-position 16` | The default 14 bits hide the pupils, which sit just above the iris |
+| 2026-12-22 | Assets are precompressed with brotli and served by Caddy 2.11 | Caddy does not compress `.glb` on its own. Caddy 2.10 answers precompressed files with 206, which stops the service worker from installing |
+| 2026-12-22 | On phones and tablets the 3D character shrinks into the upper right corner as the page scrolls. Its room fades out, then the character grows a little | User decision. It has no frame or background, so the stats stay readable around it. It follows the scroll directly: an added easing made it lag and cover the stats |
