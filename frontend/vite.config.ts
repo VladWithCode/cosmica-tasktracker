@@ -26,7 +26,9 @@ export default defineConfig({
                 name: 'Cosmica Tasktracker',
                 short_name: 'Cosmica',
                 description: 'Task your tracks',
+                lang: 'es',
                 theme_color: '#f2f7fd',
+                background_color: '#f2f7fd',
                 icons: [
                     {
                         src: '/icon-192x192.png',
