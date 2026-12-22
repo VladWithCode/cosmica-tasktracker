@@ -6,6 +6,7 @@ import { RouterProvider, createRouter } from "@tanstack/react-router";
 import { routeTree } from "./routeTree.gen";
 
 import "./styles.css";
+import { CrashScreen, NotFoundScreen } from "@/components/layout/FallbackScreen";
 import { sendPendingRemovals } from "@/lib/removeWithUndo";
 import { listenToWorker } from "@/notifications/workerMessages";
 
@@ -20,6 +21,8 @@ const router = createRouter({
     scrollRestoration: true,
     defaultStructuralSharing: true,
     defaultPreloadStaleTime: 0,
+    defaultNotFoundComponent: NotFoundScreen,
+    defaultErrorComponent: CrashScreen,
 });
 
 // Register the router instance for type safety

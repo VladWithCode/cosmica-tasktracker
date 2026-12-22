@@ -7,14 +7,8 @@
             // Apply theme before first paint to prevent FOUC
             (function(){var t=localStorage.getItem('theme-preference');var d=(t==='dark'||(t==='system'&&matchMedia('(prefers-color-scheme:dark)').matches));document.documentElement.classList.add(d?'dark':'light');var m=document.querySelector('meta[name="theme-color"]');if(m)m.setAttribute('content',d?'#050a14':'#f2f7fd')})();
         </script>
-        <link rel="preconnect" href="https://fonts.googleapis.com" />
-        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
         <link rel="preload" href="/fonts/Exo2-latin-var.woff2" as="font" type="font/woff2" crossorigin />
         <link rel="preload" href="/fonts/Orbitron-latin-var.woff2" as="font" type="font/woff2" crossorigin />
-        <link
-            href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=block"
-            rel="stylesheet"
-        />
         <link rel="icon" href="/favicon.ico" />
         <meta name="theme-color" content="#f2f7fd" />
         <meta

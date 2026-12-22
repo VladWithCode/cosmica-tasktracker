@@ -73,7 +73,7 @@ function RouteComponent() {
                                 <Tabs onValueChange={changeView} value={view}>
                                     <TabsList
                                         aria-label="Vista de misiones"
-                                        className="grid h-11 w-full grid-cols-2 rounded-sm border border-primary/30 bg-muted p-1"
+                                        className="grid h-14 w-full grid-cols-2 rounded-sm border border-primary/30 bg-muted p-1"
                                     >
                                         <TabsTrigger
                                             className="h-full rounded-sm text-sm font-semibold text-muted-foreground data-[state=active]:bg-card data-[state=active]:text-primary-text data-[state=active]:shadow-glow-sm"

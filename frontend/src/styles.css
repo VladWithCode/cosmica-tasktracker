@@ -38,12 +38,6 @@
 }
 
 @layer utilities {
-    .bg-dots {
-        background-image: radial-gradient(currentColor 1px, transparent 0);
-        background-size: 6px 6px;
-        background-position: -2px -2px;
-    }
-
     .bg-hud-grid {
         background-color: var(--background);
         background-image:
@@ -96,58 +90,6 @@
     }
 }
 
-.material-symbols-outlined {
-    font-family: "Material Symbols Outlined";
-    font-weight: normal;
-    font-style: normal;
-    font-size: 24px;
-    line-height: 1;
-    letter-spacing: normal;
-    text-transform: none;
-    display: inline-block;
-    white-space: nowrap;
-    word-wrap: normal;
-    direction: ltr;
-    -webkit-font-feature-settings: "liga";
-    -webkit-font-smoothing: antialiased;
-    font-variation-settings:
-        "FILL" 0,
-        "wght" 400,
-        "GRAD" 0,
-        "opsz" 24;
-}
-
-.material-symbols-outlined[data-filled="true"] {
-    font-variation-settings:
-        "FILL" 1,
-        "wght" 400,
-        "GRAD" 0,
-        "opsz" 24;
-}
-
-.timeline-progress {
-    appearance: none;
-    border: 0;
-    background-color: var(--muted);
-}
-
-.timeline-progress::-webkit-progress-bar {
-    border-radius: var(--radius);
-    background-color: var(--muted);
-}
-
-.timeline-progress::-webkit-progress-value {
-    border-radius: var(--radius);
-    background: linear-gradient(90deg, var(--primary), var(--glow));
-    box-shadow: 0 0 12px color-mix(in oklch, var(--glow) var(--glow-halo-sm), transparent);
-}
-
-.timeline-progress::-moz-progress-bar {
-    border-radius: var(--radius);
-    background: linear-gradient(90deg, var(--primary), var(--glow));
-    box-shadow: 0 0 12px color-mix(in oklch, var(--glow) var(--glow-halo-sm), transparent);
-}
-
 /* ── Light theme (default) ──────────────────────────────────────── */
 :root {
     --radius: 0.25rem;
@@ -187,15 +129,6 @@
 
     --chart-1: var(--primary);
     --chart-2: oklch(0.655 0.035 252);
-
-    --sidebar: var(--card);
-    --sidebar-foreground: var(--foreground);
-    --sidebar-primary: var(--primary);
-    --sidebar-primary-foreground: var(--primary-foreground);
-    --sidebar-accent: var(--secondary);
-    --sidebar-accent-foreground: var(--secondary-foreground);
-    --sidebar-border: var(--border);
-    --sidebar-ring: var(--ring);
 }
 
 /* ── Dark theme ─────────────────────────────────────────────────── */
@@ -269,14 +202,6 @@
     --color-glow: var(--glow);
     --color-chart-1: var(--chart-1);
     --color-chart-2: var(--chart-2);
-    --color-sidebar: var(--sidebar);
-    --color-sidebar-foreground: var(--sidebar-foreground);
-    --color-sidebar-primary: var(--sidebar-primary);
-    --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
-    --color-sidebar-accent: var(--sidebar-accent);
-    --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
-    --color-sidebar-border: var(--sidebar-border);
-    --color-sidebar-ring: var(--sidebar-ring);
 
     --radius-sm: calc(var(--radius) - 2px);
     --radius-md: var(--radius);
@@ -302,28 +227,4 @@
             transform: scaleY(0.85);
         }
     }
-
-    /* Legacy MD3 aliases: remove in phase 7 once no class uses them */
-    --color-surface: var(--background);
-    --color-surface-container-lowest: var(--card);
-    --color-surface-container-low: var(--card);
-    --color-surface-container: var(--card);
-    --color-surface-container-high: var(--secondary);
-    --color-surface-container-highest: var(--secondary);
-    --color-surface-variant: var(--secondary);
-    --color-on-surface: var(--foreground);
-    --color-on-surface-variant: var(--muted-foreground);
-    --color-outline: var(--muted-foreground);
-    --color-outline-variant: var(--border);
-    --color-primary-dim: var(--primary);
-    --color-primary-container: var(--secondary);
-    --color-on-primary: var(--primary-foreground);
-    --color-tertiary: var(--success);
-    --color-error: var(--destructive);
-    --color-error-dim: var(--destructive);
-    --color-error-container: color-mix(in oklch, var(--destructive) 12%, transparent);
-    --color-on-error: var(--destructive-foreground);
-    --font-headline: "Exo 2", ui-sans-serif, system-ui, sans-serif;
-    --font-body: "Exo 2", ui-sans-serif, system-ui, sans-serif;
-    --font-label: "Exo 2", ui-sans-serif, system-ui, sans-serif;
 }

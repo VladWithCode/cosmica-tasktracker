@@ -48,7 +48,7 @@ export function TaskActionsMenu({
         <DropdownMenu>
             <DropdownMenuTrigger
                 aria-label={`Más acciones de ${task.title}`}
-                className="flex h-11 w-9 shrink-0 items-center justify-center rounded-sm text-muted-foreground transition-colors duration-150 hover:bg-secondary hover:text-primary-text data-[state=open]:bg-secondary data-[state=open]:text-primary-text"
+                className="flex size-11 shrink-0 items-center justify-center rounded-sm text-muted-foreground transition-colors duration-150 hover:bg-secondary hover:text-primary-text data-[state=open]:bg-secondary data-[state=open]:text-primary-text"
             >
                 <EllipsisVertical aria-hidden className="size-5" />
             </DropdownMenuTrigger>

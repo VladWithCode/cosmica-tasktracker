@@ -9,7 +9,7 @@ interface AccessScreenProps {
     children: ReactNode;
 }
 
-/** Frame of the screens before the session starts. */
+/** Frame of the screens outside a session, without navigation. */
 export function AccessScreen({ title, subtitle, footer, children }: AccessScreenProps) {
     return (
         <main className="bg-hud-grid h-dvh overflow-y-auto font-sans text-foreground selection:bg-primary selection:text-primary-foreground">

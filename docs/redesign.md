@@ -2,7 +2,7 @@
 
 Branch: `feat/redesign`
 Started: 2026-10-30
-Status: Phases 1–5 complete; phase 6 in progress
+Status: Phases 1–8 complete; pull request not opened yet
 
 This document is the source of truth for the redesign. It records the design
 decisions, the reasons behind them, and the order of work. Update the progress
@@ -618,13 +618,21 @@ commit.
       (`notifications/workerMessages.ts`). Shortcuts are in
       `hooks/useShortcuts.ts`. The profile numbers now come from the server
       metrics of the last 7 days; the old "Focus" hours are gone.
-- [ ] **Phase 7 – Cleanup.** Remove MD3 tokens, `MaterialIcon`, Material
+- [x] **Phase 7 – Cleanup.** Remove MD3 tokens, `MaterialIcon`, Material
       Symbols CSS and font link, old `bg-dots`/`timeline-progress` CSS.
       Remove unused `components/ui/sidebar.tsx`, `hooks/use-mobile.ts` and
       the `next-themes` dependency (no longer imported).
       Grep check: no `MaterialIcon`, no `--t-`, no `rgba(` in `.tsx`.
-- [ ] **Phase 8 – Audit.** Run the pre-delivery checklist (section 7) on
+      Done 2026-12-21. The app no longer loads anything from Google Fonts.
+- [x] **Phase 8 – Audit.** Run the pre-delivery checklist (section 7) on
       every screen, both themes. Fix findings. Open PR.
+      Done 2026-12-21, except the pull request. Every route was measured at
+      375, 768, 1024 and 1440 px in both themes: text contrast, target size,
+      accessible names, overflow, headings and leftover English. Keyboard
+      focus was checked on the main screens. Fixed: the view tabs and the
+      mission menu button were smaller than 44 px, the tab panel had no focus
+      ring, and unknown addresses and crashes showed the router's English
+      text (`components/layout/FallbackScreen.tsx`).
 
 ---
 
