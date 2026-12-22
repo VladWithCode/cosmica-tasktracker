@@ -7,10 +7,12 @@ const Toaster = ({ ...props }: ToasterProps) => {
     return (
         <Sonner
             theme={resolved}
-            className="toaster group"
-            position="top-center"
-            offset={{ top: "4.5rem" }}
-            mobileOffset={{ top: "4.5rem" }}
+            // Ends before the floating menu button on phones, starts after the sidebar from `md`
+            // up, and stays under any open dropdown menu.
+            className="toaster group [--toast-left:2rem] md:[--toast-left:18rem] [@media(max-width:600px)]:w-[calc(100vw-4.25rem)]! [body:has([data-slot=dropdown-menu-content])_&]:z-45!"
+            position="bottom-left"
+            offset={{ bottom: "2rem", left: "var(--toast-left)" }}
+            mobileOffset={{ bottom: "calc(1rem + env(safe-area-inset-bottom))", left: "1rem" }}
             style={
                 {
                     "--normal-bg": "var(--card)",

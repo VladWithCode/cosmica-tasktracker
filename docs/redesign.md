@@ -366,7 +366,8 @@ New presentational components in `frontend/src/components/system/`:
   (`components/ui/sonner.tsx`) is styled as a system window and adds the
   `[ AVISO ]` / `[ ALERTA ]` line from the toast type with CSS, so every
   existing `toast.*()` call gets the look without changes. Placed
-  top-center below the top bar so it never covers the floating menu.
+  bottom-left, beside the floating menu button on phones and after the
+  sidebar from `md` up, so it never covers either.
   Error/warning toasts tint frame, glow and icon.
 
 Restyled existing components:
@@ -751,3 +752,4 @@ product name is Cosmica Tasktracker.
 | 2026-12-21 | Merge `main` with its backend and this branch's whole frontend | User decision; `docs/redesign-apple.md` describes the frontend that this one replaces |
 | 2026-12-21 | Floating menu replaces the phone bottom bar; the sidebar stays from `md` up | User decision: use the approach of the Apple redesign. The marked item and the top bar title answer the "no location indicator" problem of the first menu |
 | 2026-12-21 | `/agenda` opens on today; its week strip opens into the month in place | User decision: work like the date selector of `main`. Swipe or arrows change the week; with the month open, the arrows change the month and keep the day number. The notes keep their month screen |
+| 2026-12-21 | Toasts move from top-center to bottom-left, beside the floating menu button | User decision; at the top they covered the date picker, and in `main` they cover the floating button |
