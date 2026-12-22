@@ -89,6 +89,15 @@ export function addDays(value: string, days: number): string {
     return toDateString(d);
 }
 
+/** The same day of another month, or the last day of that month when it is shorter. */
+export function shiftMonth(value: string, months: number): string {
+    const d = parseDateString(value);
+    const lastDay = new Date(d.getFullYear(), d.getMonth() + months + 1, 0).getDate();
+    return toDateString(
+        new Date(d.getFullYear(), d.getMonth() + months, Math.min(d.getDate(), lastDay)),
+    );
+}
+
 /** The given number of days, today included. */
 export function lastDays(count: number, today = todayDateString()): { from: string; to: string } {
     return { from: addDays(today, 1 - count), to: today };
@@ -98,6 +107,13 @@ export function lastDays(count: number, today = todayDateString()): { from: stri
 export function weekDays(value: string): string[] {
     const monday = addDays(value, -((parseDateString(value).getDay() + 6) % 7));
     return Array.from({ length: 7 }, (_, index) => addDays(monday, index));
+}
+
+/** "Agosto 2026" */
+export function formatMonth(value: string): string {
+    const d = parseDateString(value);
+    const month = d.toLocaleDateString("es-MX", { month: "long" });
+    return `${month.charAt(0).toUpperCase()}${month.slice(1)} ${d.getFullYear()}`;
 }
 
 /** "jueves, 26 de agosto de 2026" */

@@ -598,7 +598,11 @@ commit.
       on any day and for allies; its create button opens `/tasks/new?date=`
       (the quick task dialog is gone). `WeekStrip` sits above the agenda and
       the notes of a day, with the same marks as the month grid
-      (`hooks/useDayMarkers.ts`). Weeks start on Monday. `/notes` and
+      (`hooks/useDayMarkers.ts`). Since the date picker change of
+      2026-12-21, `/agenda` has no separate month screen: `AgendaDatePicker`
+      replaces `AgendaCalendar`, and the month opens inside it
+      (`MarkedCalendar`, shared with `DayCalendar`). `DayCalendar` is now only
+      used by the notes. Weeks start on Monday. `/notes` and
       `/notes/history?date=` share `NotesDay`. A deleted note is hidden
       through `stores/hiddenItems.ts`, so a refetch cannot bring it back
       during the 5 seconds.
@@ -746,3 +750,4 @@ product name is Cosmica Tasktracker.
 | 2026-12-21 | Owner switcher on Misiones, Itinerario, Habilidades and Estado | User decision; `/shared/$userId` selects the ally and stays as entry point |
 | 2026-12-21 | Merge `main` with its backend and this branch's whole frontend | User decision; `docs/redesign-apple.md` describes the frontend that this one replaces |
 | 2026-12-21 | Floating menu replaces the phone bottom bar; the sidebar stays from `md` up | User decision: use the approach of the Apple redesign. The marked item and the top bar title answer the "no location indicator" problem of the first menu |
+| 2026-12-21 | `/agenda` opens on today; its week strip opens into the month in place | User decision: work like the date selector of `main`. Swipe or arrows change the week; with the month open, the arrows change the month and keep the day number. The notes keep their month screen |

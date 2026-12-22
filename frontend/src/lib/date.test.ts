@@ -2,8 +2,10 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import {
     addDays,
     currentMinutes,
+    formatMonth,
     isValidDateString,
     parseDateString,
+    shiftMonth,
     toDateString,
     todayDateString,
     weekDays,
@@ -22,6 +24,24 @@ describe("toDateString", () => {
     it("round-trips through parseDateString", () => {
         expect(toDateString(parseDateString("2026-02-29"))).toBe("2026-03-01");
         expect(toDateString(parseDateString("2026-08-26"))).toBe("2026-08-26");
+    });
+});
+
+describe("shiftMonth", () => {
+    it("keeps the day and crosses years", () => {
+        expect(shiftMonth("2026-12-21", 1)).toBe("2027-01-21");
+        expect(shiftMonth("2026-01-21", -1)).toBe("2025-12-21");
+    });
+
+    it("uses the last day of a shorter month", () => {
+        expect(shiftMonth("2026-01-31", 1)).toBe("2026-02-28");
+        expect(shiftMonth("2028-03-31", -1)).toBe("2028-02-29");
+    });
+});
+
+describe("formatMonth", () => {
+    it("names the month and year", () => {
+        expect(formatMonth("2026-12-21")).toBe("Diciembre 2026");
     });
 });
 

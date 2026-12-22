@@ -57,7 +57,9 @@ export function NotesDay({ date }: { date: string }) {
                 onNext={() => goToDate(addDays(date, 1))}
                 onPrev={() => goToDate(addDays(date, -1))}
             />
-            <WeekStrip date={date} markers={markers.byDate} onSelectDate={goToDate} />
+            <div className="mb-4">
+                <WeekStrip date={date} markers={markers.byDate} onSelectDate={goToDate} />
+            </div>
 
             {isError ? (
                 <SystemError message={error.message} onRetry={() => void refetch()} />

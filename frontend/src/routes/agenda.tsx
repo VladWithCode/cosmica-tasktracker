@@ -1,9 +1,8 @@
 import { createFileRoute, redirect } from "@tanstack/react-router";
 import { checkAuth } from "@/auth/useAuth";
-import { AgendaCalendar } from "@/components/agenda/AgendaCalendar";
 import { AgendaDay } from "@/components/agenda/AgendaDay";
 import { AppShell } from "@/components/layout/AppShell";
-import { isValidDateString } from "@/lib/date";
+import { isValidDateString, todayDateString } from "@/lib/date";
 
 export const Route = createFileRoute("/agenda")({
     component: AgendaRoute,
@@ -19,10 +18,19 @@ export const Route = createFileRoute("/agenda")({
 
 function AgendaRoute() {
     const { date } = Route.useSearch();
+    const navigate = Route.useNavigate();
 
     return (
         <AppShell ownerSwitcher title="Itinerario">
-            {date ? <AgendaDay date={date} /> : <AgendaCalendar />}
+            <AgendaDay
+                date={date ?? todayDateString()}
+                onSelectDate={(next) =>
+                    void navigate({
+                        search: next === todayDateString() ? {} : { date: next },
+                        replace: true,
+                    })
+                }
+            />
         </AppShell>
     );
 }

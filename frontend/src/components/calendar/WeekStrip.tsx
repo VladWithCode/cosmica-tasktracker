@@ -2,7 +2,7 @@ import type { DayMarker, DayMarkerTone } from "@/hooks/useDayMarkers";
 import { formatDayLong, parseDateString, todayDateString, weekDays } from "@/lib/date";
 import { cn } from "@/lib/utils";
 
-const weekdayLetters = ["L", "M", "X", "J", "V", "S", "D"];
+export const weekdayLetters = ["L", "M", "X", "J", "V", "S", "D"];
 
 const markClass: Record<DayMarkerTone, string> = {
     complete: "bg-success",
@@ -21,7 +21,7 @@ export function WeekStrip({ date, markers, onSelectDate }: WeekStripProps) {
     const today = todayDateString();
 
     return (
-        <div aria-label="Días de la semana" className="mb-4 grid grid-cols-7 gap-1 sm:gap-2" role="group">
+        <div aria-label="Días de la semana" className="grid grid-cols-7 gap-1 sm:gap-2" role="group">
             {weekDays(date).map((day, index) => {
                 const isSelected = day === date;
                 const marker = markers.get(day);

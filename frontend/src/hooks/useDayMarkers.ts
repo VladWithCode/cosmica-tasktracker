@@ -25,7 +25,13 @@ export interface DayMarkers {
 }
 
 export function useTaskMarkers(range: DayRange, ownerId: string | null): DayMarkers {
-    const { data, isError, isFetching } = useQuery(getTaskHistoryOpts(range, ownerId));
+    const options = getTaskHistoryOpts(range, ownerId);
+    const { data, isError, isFetching } = useQuery({
+        ...options,
+        // Keeps the marks of the days that stay on screen, unless they belong to another person.
+        placeholderData: (previous, previousQuery) =>
+            previousQuery?.queryKey.at(-3) === options.queryKey.at(-3) ? previous : undefined,
+    });
 
     const byDate = useMemo(() => {
         const markers = new Map<string, DayMarker>();
