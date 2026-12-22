@@ -742,3 +742,4 @@ product name is Cosmica Tasktracker.
 | 2026-12-21 | `dismissed` is "Descartar por hoy" / "Descartada" | User decision; clear without game knowledge, distinct from "Abandonar misión" (delete) |
 | 2026-12-21 | A started task keeps `in_progress` on the server | User decision; before, loading the day reset it, so "Iniciar" had no lasting effect |
 | 2026-12-21 | Owner switcher on Misiones, Itinerario, Habilidades and Estado | User decision; `/shared/$userId` selects the ally and stays as entry point |
+| 2026-12-21 | Merge `main` with its backend and this branch's whole frontend | User decision; `docs/redesign-apple.md` describes the frontend that this one replaces |
