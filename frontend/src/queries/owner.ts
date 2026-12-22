@@ -1,45 +1,51 @@
-import type { Grant } from "@/api/schemas";
+import { useQuery } from "@tanstack/react-query";
+import { getSharedWithMeOpts } from "@/queries/sharing";
 import { useOwnerStore } from "@/stores/owner";
-import { useSession } from "./session";
-import { useSharedWithMe } from "./sharing";
+import type { SharingGrant } from "@/types/sharing";
 
-export type OwnerAccess = {
+export interface OwnerAccess {
     ownerId: string | null;
-    isSelf: boolean;
     name: string | null;
-    canEdit: boolean;
     canCreate: boolean;
+    canEdit: boolean;
     canPing: boolean;
-};
-
-const SELF: OwnerAccess = { ownerId: null, isSelf: true, name: null, canEdit: true, canCreate: true, canPing: false };
-
-export function ownerName(grant: Grant): string {
-    return grant.owner.fullname || grant.owner.username;
 }
 
-export function accessFrom(ownerId: string | null, grants: Grant[]): OwnerAccess {
-    if (!ownerId) return SELF;
-    const grant = grants.find((item) => item.ownerUserId === ownerId);
+const selfAccess: OwnerAccess = {
+    ownerId: null,
+    name: null,
+    canCreate: true,
+    canEdit: true,
+    canPing: false,
+};
+
+export function ownerName(grant: SharingGrant): string {
+    return grant.owner_fullname || grant.owner_username || "Aliado";
+}
+
+/** Falls back to the user's own tasks when the grant was revoked. */
+export function accessForOwner(ownerId: string | null, grants: SharingGrant[]): OwnerAccess {
+    const grant = grants.find((item) => item.owner_user_id === ownerId && item.can_view);
+    if (!grant) {
+        return selfAccess;
+    }
     return {
-        ownerId,
-        isSelf: false,
-        name: grant ? ownerName(grant) : null,
-        canEdit: grant?.canEditTasks ?? false,
-        canCreate: grant?.canCreate ?? false,
-        canPing: grant?.canPing ?? false,
+        ownerId: grant.owner_user_id,
+        name: ownerName(grant),
+        canCreate: grant.can_create,
+        canEdit: grant.can_edit_tasks,
+        canPing: grant.can_ping,
     };
+}
+
+/** Access to the tasks of a given person. `null` until the grants are known. */
+export function useAccessForUser(userId: string): OwnerAccess | null {
+    const { data: grants } = useQuery(getSharedWithMeOpts);
+    return grants ? accessForOwner(userId, grants) : null;
 }
 
 export function useOwnerAccess(): OwnerAccess {
     const ownerId = useOwnerStore((state) => state.ownerId);
-    const grants = useSharedWithMe().data ?? [];
-    return accessFrom(ownerId, grants);
-}
-
-export function useAccessForUser(userId: string | undefined): OwnerAccess {
-    const user = useSession();
-    const grants = useSharedWithMe().data ?? [];
-    if (!userId || userId === user.id) return SELF;
-    return accessFrom(userId, grants);
+    const { data: grants } = useQuery(getSharedWithMeOpts);
+    return accessForOwner(ownerId, grants ?? []);
 }

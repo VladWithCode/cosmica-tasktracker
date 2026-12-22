@@ -1,20 +1,25 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="es">
     <head>
         <meta charset="UTF-8" />
-        <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-        <meta name="description" content="Cosmica: tus tareas y rutinas de cada día." />
-        <meta name="theme-color" media="(prefers-color-scheme: light)" content="#f2f2f7" />
-        <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#000000" />
-        <meta name="apple-mobile-web-app-capable" content="yes" />
-        <meta name="apple-mobile-web-app-status-bar-style" content="default" />
-        <meta name="apple-mobile-web-app-title" content="Cosmica" />
-        <link rel="icon" type="image/svg+xml" href="/icon.svg" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <script>
+            // Apply theme before first paint to prevent FOUC
+            (function(){var t=localStorage.getItem('theme-preference');var d=(t==='dark'||(t==='system'&&matchMedia('(prefers-color-scheme:dark)').matches));document.documentElement.classList.add(d?'dark':'light');var m=document.querySelector('meta[name="theme-color"]');if(m)m.setAttribute('content',d?'#050a14':'#f2f7fd')})();
+        </script>
+        <link rel="preload" href="/fonts/Exo2-latin-var.woff2" as="font" type="font/woff2" crossorigin />
+        <link rel="preload" href="/fonts/Orbitron-latin-var.woff2" as="font" type="font/woff2" crossorigin />
+        <link rel="icon" href="/icon.svg" type="image/svg+xml" />
+        <meta name="theme-color" content="#f2f7fd" />
+        <meta
+            name="description"
+            content="Cosmica Tasktracker: misiones diarias, rutinas y bitácora"
+        />
         <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
-        <title>Cosmica</title>
+        <title>Cosmica Tasktracker</title>
     </head>
     <body>
-        <div id="root"></div>
+        <div id="app"></div>
         <script type="module" src="/src/main.tsx"></script>
     </body>
 </html>

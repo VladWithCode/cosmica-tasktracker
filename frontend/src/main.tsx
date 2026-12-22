@@ -1,55 +1,45 @@
 import { StrictMode } from "react";
-import { createRoot } from "react-dom/client";
-import { QueryClientProvider } from "@tanstack/react-query";
-import { MotionConfig } from "motion/react";
-import { createRouter, RouterProvider } from "@tanstack/react-router";
-import { setSessionExpiredHandler } from "@/api/client";
-import { queryClient } from "@/queries/client";
-import { queryKeys } from "@/queries/keys";
-import { initTheme } from "@/stores/theme";
+import ReactDOM from "react-dom/client";
+import { RouterProvider, createRouter } from "@tanstack/react-router";
+
+// Import the generated route tree
 import { routeTree } from "./routeTree.gen";
-import "./styles/app.css";
 
-initTheme();
+import "./styles.css";
+import { CrashScreen, NotFoundScreen } from "@/components/layout/FallbackScreen";
+import { sendPendingRemovals } from "@/lib/removeWithUndo";
+import { listenToWorker } from "@/notifications/workerMessages";
 
+listenToWorker();
+window.addEventListener("pagehide", () => void sendPendingRemovals());
+
+// Create a new router instance
 const router = createRouter({
     routeTree,
-    context: { queryClient },
+    context: {},
     defaultPreload: "intent",
-    defaultPreloadStaleTime: 0,
     scrollRestoration: true,
+    defaultStructuralSharing: true,
+    defaultPreloadStaleTime: 0,
+    defaultNotFoundComponent: NotFoundScreen,
+    defaultErrorComponent: CrashScreen,
 });
 
+// Register the router instance for type safety
 declare module "@tanstack/react-router" {
     interface Register {
         router: typeof router;
     }
 }
 
-setSessionExpiredHandler(() => {
-    const { pathname, href } = router.state.location;
-    if (pathname === "/login" || pathname === "/register") return;
-    if (!queryClient.getQueryData(queryKeys.session)) return;
-    queryClient.clear();
-    void router.navigate({ to: "/login", search: { redirect: href } });
-});
-
-if ("serviceWorker" in navigator) {
-    navigator.serviceWorker.addEventListener("message", (event: MessageEvent<{ type?: string }>) => {
-        if (event.data?.type === "push-received") void queryClient.invalidateQueries({ queryKey: ["activity"] });
-        if (event.data?.type === "task-completed") void queryClient.invalidateQueries({ queryKey: ["tasks"] });
-    });
+// Render the app
+const rootElement = document.getElementById("app");
+if (rootElement && !rootElement.innerHTML) {
+    const root = ReactDOM.createRoot(rootElement);
+    root.render(
+        <StrictMode>
+            <RouterProvider router={router} />
+        </StrictMode>,
+    );
 }
 
-const root = document.getElementById("root");
-if (!root) throw new Error("Missing #root element");
-
-createRoot(root).render(
-    <StrictMode>
-        <MotionConfig reducedMotion="user">
-            <QueryClientProvider client={queryClient}>
-                <RouterProvider router={router} />
-            </QueryClientProvider>
-        </MotionConfig>
-    </StrictMode>,
-);

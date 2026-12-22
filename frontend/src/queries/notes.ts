@@ -1,59 +1,86 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { errorMessage } from "@/api/client";
-import { createNote, deleteNote, getNotes, updateNote } from "@/api/notes";
-import type { Note } from "@/api/schemas";
-import { toast } from "@/stores/toast";
-import { queryKeys } from "./keys";
+import { mutationOptions, queryOptions } from "@tanstack/react-query";
+import {
+    createNote,
+    deleteNote,
+    getNote,
+    getNotes,
+    getNotesHistory,
+    updateNote,
+} from "@/services/notes";
+import { removeWithUndo } from "@/lib/removeWithUndo";
+import type { Note } from "@/types/note";
+import { queryClient } from "./queryClient";
 
-type NotesData = { notes: Note[]; date: string };
+export const NotesQueryKeys = {
+    all: () => ["notes"] as const,
+    listing: () => [...NotesQueryKeys.all(), "listing"] as const,
+    byDate: (date: string) => [...NotesQueryKeys.listing(), "date", date] as const,
+    detail: (id: string) => [...NotesQueryKeys.all(), "detail", id] as const,
+    history: () => [...NotesQueryKeys.all(), "history"] as const,
+};
 
-export function useNotes(date: string) {
-    return useQuery({ queryKey: queryKeys.notes(date), queryFn: () => getNotes(date) });
-}
-
-function useInvalidateNotes() {
-    const queryClient = useQueryClient();
-    return () => {
-        void queryClient.invalidateQueries({ queryKey: ["notes"] });
-        void queryClient.invalidateQueries({ queryKey: ["notes-history"] });
-    };
-}
-
-export function useCreateNote() {
-    const invalidate = useInvalidateNotes();
-    return useMutation({ mutationFn: (content: string) => createNote(content), onSuccess: invalidate });
-}
-
-export function useUpdateNote() {
-    const invalidate = useInvalidateNotes();
-    return useMutation({ mutationFn: ({ id, content }: { id: string; content: string }) => updateNote(id, content), onSuccess: invalidate });
-}
-
-export function useDeleteNoteWithUndo(date: string) {
-    const queryClient = useQueryClient();
-    const invalidate = useInvalidateNotes();
-    const remove = useMutation({
-        mutationFn: (id: string) => deleteNote(id),
-        onSettled: invalidate,
+export function getNotesOpts(date: string) {
+    return queryOptions({
+        queryKey: NotesQueryKeys.byDate(date),
+        queryFn: () => getNotes(date),
+        staleTime: 60_000,
     });
+}
 
-    return (note: Note) => {
-        const key = queryKeys.notes(date);
-        const previous = queryClient.getQueryData<NotesData>(key);
-        queryClient.setQueryData<NotesData>(key, (data) => (data ? { ...data, notes: data.notes.filter((item) => item.id !== note.id) } : data));
-        const restore = () => {
-            if (previous) queryClient.setQueryData(key, previous);
-        };
-        toast.show("Nota eliminada", {
-            duration: 5000,
-            action: { label: "Deshacer", onAction: restore },
-            onExpire: () =>
-                remove.mutate(note.id, {
-                    onError: (error) => {
-                        restore();
-                        toast.error(errorMessage(error));
-                    },
-                }),
-        });
-    };
+export function getNotesHistoryOpts(range: { from: string; to: string }) {
+    return queryOptions({
+        queryKey: [...NotesQueryKeys.history(), range.from, range.to] as const,
+        queryFn: () => getNotesHistory(range),
+        staleTime: 60_000,
+    });
+}
+
+export function getNoteOpts(id: string) {
+    return queryOptions({
+        queryKey: NotesQueryKeys.detail(id),
+        queryFn: () => getNote(id),
+        initialData: () => findCachedNote(id) ?? undefined,
+        staleTime: 30_000,
+    });
+}
+
+/** Look up a note in any cached listing query. Returns null if not cached. */
+export function findCachedNote(noteId: string): Note | null {
+    const entries = queryClient.getQueriesData<Note[]>({ queryKey: NotesQueryKeys.listing() });
+    for (const [, notes] of entries) {
+        if (!notes) continue;
+        const found = notes.find((n) => n.id === noteId);
+        if (found) return found;
+    }
+    return null;
+}
+
+/** Lists and the per-day counts of the calendar change together. */
+function invalidateNotes() {
+    return queryClient.invalidateQueries({ queryKey: NotesQueryKeys.all() });
+}
+
+export const createNoteMutationOpts = mutationOptions({
+    mutationFn: (content: string) => createNote(content),
+    onSuccess: () => void invalidateNotes(),
+});
+
+export const updateNoteMutationOpts = mutationOptions({
+    mutationFn: ({ id, content }: { id: string; content: string }) => updateNote(id, content),
+    onSuccess: (note) => {
+        queryClient.setQueryData(NotesQueryKeys.detail(note.id), note);
+        void invalidateNotes();
+    },
+});
+
+export function deleteNoteWithUndo(id: string) {
+    removeWithUndo({
+        id,
+        message: "Entrada eliminada.",
+        errorMessage: "No se pudo eliminar la entrada.",
+        send: async () => {
+            await deleteNote(id);
+            void invalidateNotes();
+        },
+    });
 }

@@ -1,16 +1,15 @@
-import type { QueryClient } from "@tanstack/react-query";
-import { createRootRouteWithContext, Outlet } from "@tanstack/react-router";
-import { Toaster } from "@/components/ui/Toaster";
+import { Outlet, createRootRoute } from "@tanstack/react-router";
+import { Toaster } from "@/components/ui/sonner";
+import { QueryClientProvider } from "@tanstack/react-query";
+import { queryClient } from "@/queries/queryClient";
 
-export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()({
-    component: RootLayout,
+export const Route = createRootRoute({
+    component: () => {
+        return (
+            <QueryClientProvider client={queryClient}>
+                <Outlet />
+                <Toaster />
+            </QueryClientProvider>
+        )
+    },
 });
-
-function RootLayout() {
-    return (
-        <>
-            <Outlet />
-            <Toaster />
-        </>
-    );
-}

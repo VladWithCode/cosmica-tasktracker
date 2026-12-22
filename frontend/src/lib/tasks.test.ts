@@ -1,97 +1,52 @@
 import { describe, expect, it } from "vitest";
-import type { TaskItem } from "@/api/schemas";
-import { groupTasks, pendingVital, scheduleLabel, statusForCount, summarize } from "./tasks";
+import { groupTodayTasks, isSettled, statusForCount, summarizeDay } from "./tasks";
+import { feedItem } from "./testing";
 
-function task(partial: Partial<TaskItem> & { id: string }): TaskItem {
-    return {
-        title: partial.id,
-        description: "",
-        scheduleId: "s",
-        priority: "medium",
-        status: "pending",
-        isRequired: false,
-        startTime: null,
-        endTime: null,
-        durationMinutes: null,
-        targetCount: null,
-        currentCount: 0,
-        completedAt: null,
-        category: "",
-        frequencyConfig: {},
-        ...partial,
-    };
-}
-
-describe("groupTasks", () => {
-    it("puts required first, then time-of-day sections, then anytime", () => {
-        const { sections, done } = groupTasks([
-            task({ id: "anytime" }),
-            task({ id: "night", startTime: "21:00" }),
-            task({ id: "req", isRequired: true, startTime: "22:00" }),
-            task({ id: "morning", startTime: "07:00" }),
-            task({ id: "afternoon", startTime: "12:00" }),
-            task({ id: "done", status: "completed", startTime: "06:00" }),
-            task({ id: "skipped", status: "skipped" }),
-        ]);
-        expect(sections.map((section) => section.id)).toEqual(["required", "morning", "afternoon", "evening", "anytime"]);
-        expect(done.map((item) => item.id)).toEqual(["done", "skipped"]);
-    });
-
-    it("sorts by start time, then urgency, then title", () => {
-        const { sections } = groupTasks([
-            task({ id: "b", startTime: "08:00" }),
-            task({ id: "a", startTime: "08:00", priority: "urgent" }),
-            task({ id: "c", startTime: "07:30" }),
-        ]);
-        expect(sections[0]?.tasks.map((item) => item.id)).toEqual(["c", "a", "b"]);
-    });
-});
-
-describe("vital tasks", () => {
-    const tasks = [
-        task({ id: "late", isRequired: true, startTime: "20:00" }),
-        task({ id: "early", isRequired: true, startTime: "07:00", status: "in_progress" }),
-        task({ id: "done", isRequired: true, status: "completed" }),
-        task({ id: "skipped", isRequired: true, status: "skipped" }),
-        task({ id: "normal", startTime: "09:00" }),
-    ];
-
-    it("lists only pending and in-progress required tasks, in schedule order", () => {
-        expect(pendingVital(tasks).map((item) => item.id)).toEqual(["early", "late"]);
-    });
-
-    it("can leave pending vital tasks out of the list while keeping finished ones", () => {
-        const { sections, done } = groupTasks(tasks, { vitalSeparately: true });
-        expect(sections.map((section) => section.id)).toEqual(["morning"]);
-        expect(done.map((item) => item.id)).toEqual(["done", "skipped"]);
-    });
-});
-
-describe("summarize", () => {
-    it("counts completed only, like the backend percentage", () => {
-        const summary = summarize([
-            task({ id: "1", status: "completed", isRequired: true }),
-            task({ id: "2", status: "skipped" }),
-            task({ id: "3", isRequired: true }),
-        ]);
-        expect(summary).toEqual({ total: 3, completed: 1, percentage: 33.3, required: 2, requiredCompleted: 1 });
+describe("isSettled", () => {
+    it("is true for every final status, dismissed included", () => {
+        expect((["completed", "skipped", "failed", "dismissed"] as const).every(isSettled)).toBe(true);
+        expect((["pending", "in_progress"] as const).some(isSettled)).toBe(false);
     });
 });
 
 describe("statusForCount", () => {
-    it("completes at target and reopens below it", () => {
-        expect(statusForCount(3, 3, "pending")).toBe("completed");
-        expect(statusForCount(2, 3, "completed")).toBe("in_progress");
-        expect(statusForCount(0, 3, "completed")).toBe("pending");
-        expect(statusForCount(1, 3, "pending")).toBe("pending");
-        expect(statusForCount(1, null, "pending")).toBe("pending");
+    it("completes at the target", () => {
+        expect(statusForCount(8, 8, "pending")).toBe("completed");
+    });
+
+    it("reopens a completed counter that drops below its target", () => {
+        expect(statusForCount(7, 8, "completed")).toBe("in_progress");
+        expect(statusForCount(0, 8, "completed")).toBe("pending");
+    });
+
+    it("keeps the status otherwise", () => {
+        expect(statusForCount(3, 8, "skipped")).toBe("skipped");
+        expect(statusForCount(3, null, "pending")).toBe("pending");
     });
 });
 
-describe("scheduleLabel", () => {
-    it("describes time window and duration", () => {
-        expect(scheduleLabel({ startTime: null, endTime: null, durationMinutes: null })).toBe("Cualquier hora");
-        expect(scheduleLabel({ startTime: null, endTime: null, durationMinutes: 90 })).toBe("1 h 30 min");
-        expect(scheduleLabel({ startTime: "07:00", endTime: null, durationMinutes: 40 })).toMatch(/^7:00.* · 40 min$/);
+describe("groupTodayTasks", () => {
+    it("pins open required tasks and folds settled ones away", () => {
+        const groups = groupTodayTasks([
+            feedItem({ id: "open" }),
+            feedItem({ id: "required-late", is_required: true, schedule_start_time: "18:00" }),
+            feedItem({ id: "required-early", is_required: true, schedule_start_time: "09:30" }),
+            feedItem({ id: "required-done", is_required: true, status_level: "completed" }),
+            feedItem({ id: "dismissed", status_level: "dismissed", schedule_start_time: "08:00" }),
+        ]);
+        expect(groups.required.map((task) => task.id)).toEqual(["required-early", "required-late"]);
+        expect(groups.open.map((task) => task.id)).toEqual(["open"]);
+        expect(groups.settled.map((task) => task.id)).toEqual(["dismissed", "required-done"]);
+    });
+});
+
+describe("summarizeDay", () => {
+    it("counts dismissed tasks in the total", () => {
+        const summary = summarizeDay([
+            feedItem({ status_level: "completed" }),
+            feedItem({ status_level: "dismissed" }),
+            feedItem({ status_level: "dismissed" }),
+        ]);
+        expect(summary).toMatchObject({ total: 3, completed: 1, dismissed: 2, percentage: 33.3 });
     });
 });

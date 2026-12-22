@@ -9,27 +9,33 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
-import { Route as AppRouteImport } from './routes/_app'
-import { Route as LoginRouteImport } from './routes/login'
+import { Route as StatsRouteImport } from './routes/stats'
 import { Route as RegisterRouteImport } from './routes/register'
-import { Route as AppIndexRouteImport } from './routes/_app/index'
-import { Route as AppActivityRouteImport } from './routes/_app/activity'
-import { Route as AppCalendarRouteImport } from './routes/_app/calendar'
-import { Route as AppNotesRouteImport } from './routes/_app/notes'
-import { Route as AppProfileRouteImport } from './routes/_app/profile'
-import { Route as AppProgressRouteImport } from './routes/_app/progress'
-import { Route as AppRoutinesIndexRouteImport } from './routes/_app/routines/index'
-import { Route as AppRoutinesIdRouteImport } from './routes/_app/routines/$id'
-import { Route as AppTasksIndexRouteImport } from './routes/_app/tasks/index'
-import { Route as AppTasksIdRouteImport } from './routes/_app/tasks/$id'
+import { Route as ProfileRouteImport } from './routes/profile'
+import { Route as LoginRouteImport } from './routes/login'
+import { Route as AgendaRouteImport } from './routes/agenda'
+import { Route as TasksRouteRouteImport } from './routes/tasks/route'
+import { Route as SharedRouteRouteImport } from './routes/shared/route'
+import { Route as SchedulesRouteRouteImport } from './routes/schedules/route'
+import { Route as NotesRouteRouteImport } from './routes/notes/route'
+import { Route as DashboardRouteRouteImport } from './routes/dashboard/route'
+import { Route as IndexRouteImport } from './routes/index'
+import { Route as TasksIndexRouteImport } from './routes/tasks/index'
+import { Route as SchedulesIndexRouteImport } from './routes/schedules/index'
+import { Route as NotesIndexRouteImport } from './routes/notes/index'
+import { Route as DashboardIndexRouteImport } from './routes/dashboard/index'
+import { Route as TasksNewRouteImport } from './routes/tasks/new'
+import { Route as TasksIdRouteImport } from './routes/tasks/$id'
+import { Route as SharedUserIdRouteImport } from './routes/shared/$userId'
+import { Route as SchedulesIdRouteImport } from './routes/schedules/$id'
+import { Route as NotesHistoryRouteImport } from './routes/notes/history'
+import { Route as DashboardStatsRouteImport } from './routes/dashboard/stats'
+import { Route as NotesIdIndexRouteImport } from './routes/notes/$id/index'
+import { Route as NotesIdEditRouteImport } from './routes/notes/$id/edit'
 
-const AppRoute = AppRouteImport.update({
-  id: '/_app',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const LoginRoute = LoginRouteImport.update({
-  id: '/login',
-  path: '/login',
+const StatsRoute = StatsRouteImport.update({
+  id: '/stats',
+  path: '/stats',
   getParentRoute: () => rootRouteImport,
 } as any)
 const RegisterRoute = RegisterRouteImport.update({
@@ -37,167 +43,279 @@ const RegisterRoute = RegisterRouteImport.update({
   path: '/register',
   getParentRoute: () => rootRouteImport,
 } as any)
-const AppIndexRoute = AppIndexRouteImport.update({
-  id: '/',
-  path: '/',
-  getParentRoute: () => AppRoute,
-} as any)
-const AppActivityRoute = AppActivityRouteImport.update({
-  id: '/activity',
-  path: '/activity',
-  getParentRoute: () => AppRoute,
-} as any)
-const AppCalendarRoute = AppCalendarRouteImport.update({
-  id: '/calendar',
-  path: '/calendar',
-  getParentRoute: () => AppRoute,
-} as any)
-const AppNotesRoute = AppNotesRouteImport.update({
-  id: '/notes',
-  path: '/notes',
-  getParentRoute: () => AppRoute,
-} as any)
-const AppProfileRoute = AppProfileRouteImport.update({
+const ProfileRoute = ProfileRouteImport.update({
   id: '/profile',
   path: '/profile',
-  getParentRoute: () => AppRoute,
+  getParentRoute: () => rootRouteImport,
 } as any)
-const AppProgressRoute = AppProgressRouteImport.update({
-  id: '/progress',
-  path: '/progress',
-  getParentRoute: () => AppRoute,
+const LoginRoute = LoginRouteImport.update({
+  id: '/login',
+  path: '/login',
+  getParentRoute: () => rootRouteImport,
 } as any)
-const AppRoutinesIndexRoute = AppRoutinesIndexRouteImport.update({
-  id: '/routines/',
-  path: '/routines/',
-  getParentRoute: () => AppRoute,
+const AgendaRoute = AgendaRouteImport.update({
+  id: '/agenda',
+  path: '/agenda',
+  getParentRoute: () => rootRouteImport,
 } as any)
-const AppRoutinesIdRoute = AppRoutinesIdRouteImport.update({
-  id: '/routines/$id',
-  path: '/routines/$id',
-  getParentRoute: () => AppRoute,
+const TasksRouteRoute = TasksRouteRouteImport.update({
+  id: '/tasks',
+  path: '/tasks',
+  getParentRoute: () => rootRouteImport,
 } as any)
-const AppTasksIndexRoute = AppTasksIndexRouteImport.update({
-  id: '/tasks/',
-  path: '/tasks/',
-  getParentRoute: () => AppRoute,
+const SharedRouteRoute = SharedRouteRouteImport.update({
+  id: '/shared',
+  path: '/shared',
+  getParentRoute: () => rootRouteImport,
 } as any)
-const AppTasksIdRoute = AppTasksIdRouteImport.update({
-  id: '/tasks/$id',
-  path: '/tasks/$id',
-  getParentRoute: () => AppRoute,
+const SchedulesRouteRoute = SchedulesRouteRouteImport.update({
+  id: '/schedules',
+  path: '/schedules',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const NotesRouteRoute = NotesRouteRouteImport.update({
+  id: '/notes',
+  path: '/notes',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const DashboardRouteRoute = DashboardRouteRouteImport.update({
+  id: '/dashboard',
+  path: '/dashboard',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const IndexRoute = IndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const TasksIndexRoute = TasksIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => TasksRouteRoute,
+} as any)
+const SchedulesIndexRoute = SchedulesIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => SchedulesRouteRoute,
+} as any)
+const NotesIndexRoute = NotesIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => NotesRouteRoute,
+} as any)
+const DashboardIndexRoute = DashboardIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => DashboardRouteRoute,
+} as any)
+const TasksNewRoute = TasksNewRouteImport.update({
+  id: '/new',
+  path: '/new',
+  getParentRoute: () => TasksRouteRoute,
+} as any)
+const TasksIdRoute = TasksIdRouteImport.update({
+  id: '/$id',
+  path: '/$id',
+  getParentRoute: () => TasksRouteRoute,
+} as any)
+const SharedUserIdRoute = SharedUserIdRouteImport.update({
+  id: '/$userId',
+  path: '/$userId',
+  getParentRoute: () => SharedRouteRoute,
+} as any)
+const SchedulesIdRoute = SchedulesIdRouteImport.update({
+  id: '/$id',
+  path: '/$id',
+  getParentRoute: () => SchedulesRouteRoute,
+} as any)
+const NotesHistoryRoute = NotesHistoryRouteImport.update({
+  id: '/history',
+  path: '/history',
+  getParentRoute: () => NotesRouteRoute,
+} as any)
+const DashboardStatsRoute = DashboardStatsRouteImport.update({
+  id: '/stats',
+  path: '/stats',
+  getParentRoute: () => DashboardRouteRoute,
+} as any)
+const NotesIdIndexRoute = NotesIdIndexRouteImport.update({
+  id: '/$id/',
+  path: '/$id/',
+  getParentRoute: () => NotesRouteRoute,
+} as any)
+const NotesIdEditRoute = NotesIdEditRouteImport.update({
+  id: '/$id/edit',
+  path: '/$id/edit',
+  getParentRoute: () => NotesRouteRoute,
 } as any)
 
 export interface FileRoutesByFullPath {
-  '/': typeof AppIndexRoute
+  '/': typeof IndexRoute
+  '/dashboard': typeof DashboardRouteRouteWithChildren
+  '/notes': typeof NotesRouteRouteWithChildren
+  '/schedules': typeof SchedulesRouteRouteWithChildren
+  '/shared': typeof SharedRouteRouteWithChildren
+  '/tasks': typeof TasksRouteRouteWithChildren
+  '/agenda': typeof AgendaRoute
   '/login': typeof LoginRoute
+  '/profile': typeof ProfileRoute
   '/register': typeof RegisterRoute
-  '/activity': typeof AppActivityRoute
-  '/calendar': typeof AppCalendarRoute
-  '/notes': typeof AppNotesRoute
-  '/profile': typeof AppProfileRoute
-  '/progress': typeof AppProgressRoute
-  '/routines/$id': typeof AppRoutinesIdRoute
-  '/tasks/$id': typeof AppTasksIdRoute
-  '/routines/': typeof AppRoutinesIndexRoute
-  '/tasks/': typeof AppTasksIndexRoute
+  '/stats': typeof StatsRoute
+  '/dashboard/stats': typeof DashboardStatsRoute
+  '/notes/history': typeof NotesHistoryRoute
+  '/schedules/$id': typeof SchedulesIdRoute
+  '/shared/$userId': typeof SharedUserIdRoute
+  '/tasks/$id': typeof TasksIdRoute
+  '/tasks/new': typeof TasksNewRoute
+  '/dashboard/': typeof DashboardIndexRoute
+  '/notes/': typeof NotesIndexRoute
+  '/schedules/': typeof SchedulesIndexRoute
+  '/tasks/': typeof TasksIndexRoute
+  '/notes/$id/edit': typeof NotesIdEditRoute
+  '/notes/$id': typeof NotesIdIndexRoute
 }
 export interface FileRoutesByTo {
+  '/': typeof IndexRoute
+  '/shared': typeof SharedRouteRouteWithChildren
+  '/agenda': typeof AgendaRoute
   '/login': typeof LoginRoute
+  '/profile': typeof ProfileRoute
   '/register': typeof RegisterRoute
-  '/activity': typeof AppActivityRoute
-  '/calendar': typeof AppCalendarRoute
-  '/notes': typeof AppNotesRoute
-  '/profile': typeof AppProfileRoute
-  '/progress': typeof AppProgressRoute
-  '/': typeof AppIndexRoute
-  '/routines/$id': typeof AppRoutinesIdRoute
-  '/tasks/$id': typeof AppTasksIdRoute
-  '/routines': typeof AppRoutinesIndexRoute
-  '/tasks': typeof AppTasksIndexRoute
+  '/stats': typeof StatsRoute
+  '/dashboard/stats': typeof DashboardStatsRoute
+  '/notes/history': typeof NotesHistoryRoute
+  '/schedules/$id': typeof SchedulesIdRoute
+  '/shared/$userId': typeof SharedUserIdRoute
+  '/tasks/$id': typeof TasksIdRoute
+  '/tasks/new': typeof TasksNewRoute
+  '/dashboard': typeof DashboardIndexRoute
+  '/notes': typeof NotesIndexRoute
+  '/schedules': typeof SchedulesIndexRoute
+  '/tasks': typeof TasksIndexRoute
+  '/notes/$id/edit': typeof NotesIdEditRoute
+  '/notes/$id': typeof NotesIdIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
-  '/_app': typeof AppRouteWithChildren
+  '/': typeof IndexRoute
+  '/dashboard': typeof DashboardRouteRouteWithChildren
+  '/notes': typeof NotesRouteRouteWithChildren
+  '/schedules': typeof SchedulesRouteRouteWithChildren
+  '/shared': typeof SharedRouteRouteWithChildren
+  '/tasks': typeof TasksRouteRouteWithChildren
+  '/agenda': typeof AgendaRoute
   '/login': typeof LoginRoute
+  '/profile': typeof ProfileRoute
   '/register': typeof RegisterRoute
-  '/_app/activity': typeof AppActivityRoute
-  '/_app/calendar': typeof AppCalendarRoute
-  '/_app/notes': typeof AppNotesRoute
-  '/_app/profile': typeof AppProfileRoute
-  '/_app/progress': typeof AppProgressRoute
-  '/_app/': typeof AppIndexRoute
-  '/_app/routines/$id': typeof AppRoutinesIdRoute
-  '/_app/tasks/$id': typeof AppTasksIdRoute
-  '/_app/routines/': typeof AppRoutinesIndexRoute
-  '/_app/tasks/': typeof AppTasksIndexRoute
+  '/stats': typeof StatsRoute
+  '/dashboard/stats': typeof DashboardStatsRoute
+  '/notes/history': typeof NotesHistoryRoute
+  '/schedules/$id': typeof SchedulesIdRoute
+  '/shared/$userId': typeof SharedUserIdRoute
+  '/tasks/$id': typeof TasksIdRoute
+  '/tasks/new': typeof TasksNewRoute
+  '/dashboard/': typeof DashboardIndexRoute
+  '/notes/': typeof NotesIndexRoute
+  '/schedules/': typeof SchedulesIndexRoute
+  '/tasks/': typeof TasksIndexRoute
+  '/notes/$id/edit': typeof NotesIdEditRoute
+  '/notes/$id/': typeof NotesIdIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
-    | '/login'
-    | '/register'
-    | '/activity'
-    | '/calendar'
+    | '/dashboard'
     | '/notes'
+    | '/schedules'
+    | '/shared'
+    | '/tasks'
+    | '/agenda'
+    | '/login'
     | '/profile'
-    | '/progress'
-    | '/routines/$id'
+    | '/register'
+    | '/stats'
+    | '/dashboard/stats'
+    | '/notes/history'
+    | '/schedules/$id'
+    | '/shared/$userId'
     | '/tasks/$id'
-    | '/routines/'
+    | '/tasks/new'
+    | '/dashboard/'
+    | '/notes/'
+    | '/schedules/'
     | '/tasks/'
+    | '/notes/$id/edit'
+    | '/notes/$id'
   fileRoutesByTo: FileRoutesByTo
   to:
-    | '/login'
-    | '/register'
-    | '/activity'
-    | '/calendar'
-    | '/notes'
-    | '/profile'
-    | '/progress'
     | '/'
-    | '/routines/$id'
+    | '/shared'
+    | '/agenda'
+    | '/login'
+    | '/profile'
+    | '/register'
+    | '/stats'
+    | '/dashboard/stats'
+    | '/notes/history'
+    | '/schedules/$id'
+    | '/shared/$userId'
     | '/tasks/$id'
-    | '/routines'
+    | '/tasks/new'
+    | '/dashboard'
+    | '/notes'
+    | '/schedules'
     | '/tasks'
+    | '/notes/$id/edit'
+    | '/notes/$id'
   id:
     | '__root__'
-    | '/_app'
+    | '/'
+    | '/dashboard'
+    | '/notes'
+    | '/schedules'
+    | '/shared'
+    | '/tasks'
+    | '/agenda'
     | '/login'
+    | '/profile'
     | '/register'
-    | '/_app/activity'
-    | '/_app/calendar'
-    | '/_app/notes'
-    | '/_app/profile'
-    | '/_app/progress'
-    | '/_app/'
-    | '/_app/routines/$id'
-    | '/_app/tasks/$id'
-    | '/_app/routines/'
-    | '/_app/tasks/'
+    | '/stats'
+    | '/dashboard/stats'
+    | '/notes/history'
+    | '/schedules/$id'
+    | '/shared/$userId'
+    | '/tasks/$id'
+    | '/tasks/new'
+    | '/dashboard/'
+    | '/notes/'
+    | '/schedules/'
+    | '/tasks/'
+    | '/notes/$id/edit'
+    | '/notes/$id/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
-  AppRoute: typeof AppRouteWithChildren
+  IndexRoute: typeof IndexRoute
+  DashboardRouteRoute: typeof DashboardRouteRouteWithChildren
+  NotesRouteRoute: typeof NotesRouteRouteWithChildren
+  SchedulesRouteRoute: typeof SchedulesRouteRouteWithChildren
+  SharedRouteRoute: typeof SharedRouteRouteWithChildren
+  TasksRouteRoute: typeof TasksRouteRouteWithChildren
+  AgendaRoute: typeof AgendaRoute
   LoginRoute: typeof LoginRoute
+  ProfileRoute: typeof ProfileRoute
   RegisterRoute: typeof RegisterRoute
+  StatsRoute: typeof StatsRoute
 }
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
-    '/_app': {
-      id: '/_app'
-      path: ''
-      fullPath: '/'
-      preLoaderRoute: typeof AppRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/login': {
-      id: '/login'
-      path: '/login'
-      fullPath: '/login'
-      preLoaderRoute: typeof LoginRouteImport
+    '/stats': {
+      id: '/stats'
+      path: '/stats'
+      fullPath: '/stats'
+      preLoaderRoute: typeof StatsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/register': {
@@ -207,111 +325,242 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof RegisterRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/_app/': {
-      id: '/_app/'
-      path: '/'
-      fullPath: '/'
-      preLoaderRoute: typeof AppIndexRouteImport
-      parentRoute: typeof AppRoute
-    }
-    '/_app/activity': {
-      id: '/_app/activity'
-      path: '/activity'
-      fullPath: '/activity'
-      preLoaderRoute: typeof AppActivityRouteImport
-      parentRoute: typeof AppRoute
-    }
-    '/_app/calendar': {
-      id: '/_app/calendar'
-      path: '/calendar'
-      fullPath: '/calendar'
-      preLoaderRoute: typeof AppCalendarRouteImport
-      parentRoute: typeof AppRoute
-    }
-    '/_app/notes': {
-      id: '/_app/notes'
-      path: '/notes'
-      fullPath: '/notes'
-      preLoaderRoute: typeof AppNotesRouteImport
-      parentRoute: typeof AppRoute
-    }
-    '/_app/profile': {
-      id: '/_app/profile'
+    '/profile': {
+      id: '/profile'
       path: '/profile'
       fullPath: '/profile'
-      preLoaderRoute: typeof AppProfileRouteImport
-      parentRoute: typeof AppRoute
+      preLoaderRoute: typeof ProfileRouteImport
+      parentRoute: typeof rootRouteImport
     }
-    '/_app/progress': {
-      id: '/_app/progress'
-      path: '/progress'
-      fullPath: '/progress'
-      preLoaderRoute: typeof AppProgressRouteImport
-      parentRoute: typeof AppRoute
+    '/login': {
+      id: '/login'
+      path: '/login'
+      fullPath: '/login'
+      preLoaderRoute: typeof LoginRouteImport
+      parentRoute: typeof rootRouteImport
     }
-    '/_app/routines/': {
-      id: '/_app/routines/'
-      path: '/routines'
-      fullPath: '/routines/'
-      preLoaderRoute: typeof AppRoutinesIndexRouteImport
-      parentRoute: typeof AppRoute
+    '/agenda': {
+      id: '/agenda'
+      path: '/agenda'
+      fullPath: '/agenda'
+      preLoaderRoute: typeof AgendaRouteImport
+      parentRoute: typeof rootRouteImport
     }
-    '/_app/routines/$id': {
-      id: '/_app/routines/$id'
-      path: '/routines/$id'
-      fullPath: '/routines/$id'
-      preLoaderRoute: typeof AppRoutinesIdRouteImport
-      parentRoute: typeof AppRoute
-    }
-    '/_app/tasks/': {
-      id: '/_app/tasks/'
+    '/tasks': {
+      id: '/tasks'
       path: '/tasks'
-      fullPath: '/tasks/'
-      preLoaderRoute: typeof AppTasksIndexRouteImport
-      parentRoute: typeof AppRoute
+      fullPath: '/tasks'
+      preLoaderRoute: typeof TasksRouteRouteImport
+      parentRoute: typeof rootRouteImport
     }
-    '/_app/tasks/$id': {
-      id: '/_app/tasks/$id'
-      path: '/tasks/$id'
+    '/shared': {
+      id: '/shared'
+      path: '/shared'
+      fullPath: '/shared'
+      preLoaderRoute: typeof SharedRouteRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/schedules': {
+      id: '/schedules'
+      path: '/schedules'
+      fullPath: '/schedules'
+      preLoaderRoute: typeof SchedulesRouteRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/notes': {
+      id: '/notes'
+      path: '/notes'
+      fullPath: '/notes'
+      preLoaderRoute: typeof NotesRouteRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/dashboard': {
+      id: '/dashboard'
+      path: '/dashboard'
+      fullPath: '/dashboard'
+      preLoaderRoute: typeof DashboardRouteRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/': {
+      id: '/'
+      path: '/'
+      fullPath: '/'
+      preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/tasks/': {
+      id: '/tasks/'
+      path: '/'
+      fullPath: '/tasks/'
+      preLoaderRoute: typeof TasksIndexRouteImport
+      parentRoute: typeof TasksRouteRoute
+    }
+    '/schedules/': {
+      id: '/schedules/'
+      path: '/'
+      fullPath: '/schedules/'
+      preLoaderRoute: typeof SchedulesIndexRouteImport
+      parentRoute: typeof SchedulesRouteRoute
+    }
+    '/notes/': {
+      id: '/notes/'
+      path: '/'
+      fullPath: '/notes/'
+      preLoaderRoute: typeof NotesIndexRouteImport
+      parentRoute: typeof NotesRouteRoute
+    }
+    '/dashboard/': {
+      id: '/dashboard/'
+      path: '/'
+      fullPath: '/dashboard/'
+      preLoaderRoute: typeof DashboardIndexRouteImport
+      parentRoute: typeof DashboardRouteRoute
+    }
+    '/tasks/new': {
+      id: '/tasks/new'
+      path: '/new'
+      fullPath: '/tasks/new'
+      preLoaderRoute: typeof TasksNewRouteImport
+      parentRoute: typeof TasksRouteRoute
+    }
+    '/tasks/$id': {
+      id: '/tasks/$id'
+      path: '/$id'
       fullPath: '/tasks/$id'
-      preLoaderRoute: typeof AppTasksIdRouteImport
-      parentRoute: typeof AppRoute
+      preLoaderRoute: typeof TasksIdRouteImport
+      parentRoute: typeof TasksRouteRoute
+    }
+    '/shared/$userId': {
+      id: '/shared/$userId'
+      path: '/$userId'
+      fullPath: '/shared/$userId'
+      preLoaderRoute: typeof SharedUserIdRouteImport
+      parentRoute: typeof SharedRouteRoute
+    }
+    '/schedules/$id': {
+      id: '/schedules/$id'
+      path: '/$id'
+      fullPath: '/schedules/$id'
+      preLoaderRoute: typeof SchedulesIdRouteImport
+      parentRoute: typeof SchedulesRouteRoute
+    }
+    '/notes/history': {
+      id: '/notes/history'
+      path: '/history'
+      fullPath: '/notes/history'
+      preLoaderRoute: typeof NotesHistoryRouteImport
+      parentRoute: typeof NotesRouteRoute
+    }
+    '/dashboard/stats': {
+      id: '/dashboard/stats'
+      path: '/stats'
+      fullPath: '/dashboard/stats'
+      preLoaderRoute: typeof DashboardStatsRouteImport
+      parentRoute: typeof DashboardRouteRoute
+    }
+    '/notes/$id/': {
+      id: '/notes/$id/'
+      path: '/$id'
+      fullPath: '/notes/$id'
+      preLoaderRoute: typeof NotesIdIndexRouteImport
+      parentRoute: typeof NotesRouteRoute
+    }
+    '/notes/$id/edit': {
+      id: '/notes/$id/edit'
+      path: '/$id/edit'
+      fullPath: '/notes/$id/edit'
+      preLoaderRoute: typeof NotesIdEditRouteImport
+      parentRoute: typeof NotesRouteRoute
     }
   }
 }
 
-interface AppRouteChildren {
-  AppActivityRoute: typeof AppActivityRoute
-  AppCalendarRoute: typeof AppCalendarRoute
-  AppNotesRoute: typeof AppNotesRoute
-  AppProfileRoute: typeof AppProfileRoute
-  AppProgressRoute: typeof AppProgressRoute
-  AppIndexRoute: typeof AppIndexRoute
-  AppRoutinesIdRoute: typeof AppRoutinesIdRoute
-  AppTasksIdRoute: typeof AppTasksIdRoute
-  AppRoutinesIndexRoute: typeof AppRoutinesIndexRoute
-  AppTasksIndexRoute: typeof AppTasksIndexRoute
+interface DashboardRouteRouteChildren {
+  DashboardStatsRoute: typeof DashboardStatsRoute
+  DashboardIndexRoute: typeof DashboardIndexRoute
 }
 
-const AppRouteChildren: AppRouteChildren = {
-  AppActivityRoute: AppActivityRoute,
-  AppCalendarRoute: AppCalendarRoute,
-  AppNotesRoute: AppNotesRoute,
-  AppProfileRoute: AppProfileRoute,
-  AppProgressRoute: AppProgressRoute,
-  AppIndexRoute: AppIndexRoute,
-  AppRoutinesIdRoute: AppRoutinesIdRoute,
-  AppTasksIdRoute: AppTasksIdRoute,
-  AppRoutinesIndexRoute: AppRoutinesIndexRoute,
-  AppTasksIndexRoute: AppTasksIndexRoute,
+const DashboardRouteRouteChildren: DashboardRouteRouteChildren = {
+  DashboardStatsRoute: DashboardStatsRoute,
+  DashboardIndexRoute: DashboardIndexRoute,
 }
 
-const AppRouteWithChildren = AppRoute._addFileChildren(AppRouteChildren)
+const DashboardRouteRouteWithChildren = DashboardRouteRoute._addFileChildren(
+  DashboardRouteRouteChildren,
+)
+
+interface NotesRouteRouteChildren {
+  NotesHistoryRoute: typeof NotesHistoryRoute
+  NotesIndexRoute: typeof NotesIndexRoute
+  NotesIdEditRoute: typeof NotesIdEditRoute
+  NotesIdIndexRoute: typeof NotesIdIndexRoute
+}
+
+const NotesRouteRouteChildren: NotesRouteRouteChildren = {
+  NotesHistoryRoute: NotesHistoryRoute,
+  NotesIndexRoute: NotesIndexRoute,
+  NotesIdEditRoute: NotesIdEditRoute,
+  NotesIdIndexRoute: NotesIdIndexRoute,
+}
+
+const NotesRouteRouteWithChildren = NotesRouteRoute._addFileChildren(
+  NotesRouteRouteChildren,
+)
+
+interface SchedulesRouteRouteChildren {
+  SchedulesIdRoute: typeof SchedulesIdRoute
+  SchedulesIndexRoute: typeof SchedulesIndexRoute
+}
+
+const SchedulesRouteRouteChildren: SchedulesRouteRouteChildren = {
+  SchedulesIdRoute: SchedulesIdRoute,
+  SchedulesIndexRoute: SchedulesIndexRoute,
+}
+
+const SchedulesRouteRouteWithChildren = SchedulesRouteRoute._addFileChildren(
+  SchedulesRouteRouteChildren,
+)
+
+interface SharedRouteRouteChildren {
+  SharedUserIdRoute: typeof SharedUserIdRoute
+}
+
+const SharedRouteRouteChildren: SharedRouteRouteChildren = {
+  SharedUserIdRoute: SharedUserIdRoute,
+}
+
+const SharedRouteRouteWithChildren = SharedRouteRoute._addFileChildren(
+  SharedRouteRouteChildren,
+)
+
+interface TasksRouteRouteChildren {
+  TasksIdRoute: typeof TasksIdRoute
+  TasksNewRoute: typeof TasksNewRoute
+  TasksIndexRoute: typeof TasksIndexRoute
+}
+
+const TasksRouteRouteChildren: TasksRouteRouteChildren = {
+  TasksIdRoute: TasksIdRoute,
+  TasksNewRoute: TasksNewRoute,
+  TasksIndexRoute: TasksIndexRoute,
+}
+
+const TasksRouteRouteWithChildren = TasksRouteRoute._addFileChildren(
+  TasksRouteRouteChildren,
+)
 
 const rootRouteChildren: RootRouteChildren = {
-  AppRoute: AppRouteWithChildren,
+  IndexRoute: IndexRoute,
+  DashboardRouteRoute: DashboardRouteRouteWithChildren,
+  NotesRouteRoute: NotesRouteRouteWithChildren,
+  SchedulesRouteRoute: SchedulesRouteRouteWithChildren,
+  SharedRouteRoute: SharedRouteRouteWithChildren,
+  TasksRouteRoute: TasksRouteRouteWithChildren,
+  AgendaRoute: AgendaRoute,
   LoginRoute: LoginRoute,
+  ProfileRoute: ProfileRoute,
   RegisterRoute: RegisterRoute,
+  StatsRoute: StatsRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

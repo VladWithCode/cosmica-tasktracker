@@ -1,89 +1,124 @@
-import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { errorMessage } from "@/api/client";
-import { cancelSchedule, getSchedule, getScheduleHistory, getSchedules, setSchedulePaused, updateSchedule, type ScheduleInput } from "@/api/schedules";
-import type { Schedule } from "@/api/schemas";
-import { toast } from "@/stores/toast";
-import { queryKeys } from "./keys";
+import { queryOptions, useMutation, useQueryClient } from "@tanstack/react-query";
+import { toast } from "sonner";
+import { apiRequest } from "@/lib/api";
+import type { CreateScheduleInput, Schedule, ScheduleHistory } from "@/types/schedule";
 
-export function useSchedules(ownerId: string | null) {
-    return useQuery({ queryKey: queryKeys.schedules(ownerId), queryFn: () => getSchedules(ownerId ?? undefined) });
-}
+export const schedulesQueryKey = ["schedules"] as const;
 
-export function useSchedule(id: string) {
-    const queryClient = useQueryClient();
-    return useQuery({
-        queryKey: queryKeys.schedule(id),
-        queryFn: () => getSchedule(id),
-        initialData: () =>
-            queryClient
-                .getQueriesData<Schedule[]>({ queryKey: ["schedules"] })
-                .flatMap(([, list]) => list ?? [])
-                .find((schedule) => schedule.id === id),
+export function getSchedulesOpts(ownerId: string | null) {
+    return queryOptions({
+        queryKey: [...schedulesQueryKey, "list", ownerId ?? "me"] as const,
+        queryFn: async () => {
+            const data = await apiRequest<{ schedules: Schedule[] }>("/api/v1/schedules", {
+                query: { owner_user_id: ownerId },
+                fallback: "No se pudieron cargar las habilidades.",
+            });
+            return data.schedules ?? [];
+        },
+        staleTime: 30_000,
     });
 }
 
-export function useScheduleHistory(id: string, from: string, to: string) {
-    return useQuery({
-        queryKey: queryKeys.scheduleHistory(id, from, to),
-        queryFn: () => getScheduleHistory(id, from, to),
+export function getScheduleOpts(id: string) {
+    return queryOptions({
+        queryKey: [...schedulesQueryKey, "detail", id] as const,
+        queryFn: () => requestSchedule(id, { fallback: "No se pudo cargar la habilidad." }),
+        staleTime: 30_000,
+    });
+}
+
+export function getScheduleHistoryOpts(id: string, range: { from: string; to: string }) {
+    return queryOptions({
+        queryKey: [...schedulesQueryKey, "history", id, range.from, range.to] as const,
+        queryFn: async () => {
+            const data = await apiRequest<{ history: ScheduleHistory }>(
+                `/api/v1/schedules/${id}/history`,
+                { query: range, fallback: "No se pudo cargar el historial." },
+            );
+            if (!data.history) {
+                throw new Error("La respuesta no incluyó el historial.");
+            }
+            return data.history;
+        },
         staleTime: 60_000,
-        placeholderData: keepPreviousData,
     });
 }
 
-function useAfterScheduleChange() {
+async function requestSchedule(
+    path: string,
+    options: Parameters<typeof apiRequest>[1],
+): Promise<Schedule> {
+    const data = await apiRequest<{ schedule: Schedule }>(`/api/v1/schedules/${path}`, options);
+    if (!data.schedule) {
+        throw new Error("La respuesta no incluyó la habilidad.");
+    }
+    return data.schedule;
+}
+
+export async function createSchedule(input: CreateScheduleInput): Promise<void> {
+    await apiRequest("/api/v1/schedules", {
+        method: "POST",
+        body: input,
+        fallback: "No se pudo crear la habilidad.",
+    });
+}
+
+/** A routine creates the tasks of each day, so both change together. */
+function useInvalidateSchedules() {
     const queryClient = useQueryClient();
-    return (schedule?: Schedule) => {
-        if (schedule) queryClient.setQueryData(queryKeys.schedule(schedule.id), schedule);
-        void queryClient.invalidateQueries({ queryKey: ["schedules"] });
+    return () => {
+        void queryClient.invalidateQueries({ queryKey: schedulesQueryKey });
         void queryClient.invalidateQueries({ queryKey: ["tasks"] });
     };
 }
 
 export function useUpdateSchedule(id: string) {
-    const after = useAfterScheduleChange();
-    return useMutation({
-        mutationFn: (input: ScheduleInput) => updateSchedule(id, input),
-        onSuccess: (schedule) => after(schedule),
-    });
-}
+    const invalidate = useInvalidateSchedules();
 
-export function useSetSchedulePaused() {
-    const queryClient = useQueryClient();
-    const after = useAfterScheduleChange();
     return useMutation({
-        mutationFn: ({ id, paused }: { id: string; paused: boolean }) => setSchedulePaused(id, paused),
-        onMutate: async ({ id, paused }) => {
-            await queryClient.cancelQueries({ queryKey: ["schedules"] });
-            const lists = queryClient.getQueriesData<Schedule[]>({ queryKey: ["schedules"] });
-            const status = paused ? "paused" : "active";
-            queryClient.setQueriesData<Schedule[]>({ queryKey: ["schedules"] }, (list) =>
-                list?.map((schedule) => (schedule.id === id ? { ...schedule, status } : schedule)),
-            );
-            queryClient.setQueryData<Schedule>(queryKeys.schedule(id), (schedule) => (schedule ? { ...schedule, status } : schedule));
-            return { lists };
-        },
-        onError: (error, { id }, context) => {
-            for (const [key, data] of context?.lists ?? []) queryClient.setQueryData(key, data);
-            void queryClient.invalidateQueries({ queryKey: queryKeys.schedule(id) });
-            toast.error(errorMessage(error));
-        },
-        onSuccess: (schedule, { paused }) => {
-            after(schedule);
-            toast.show(paused ? "Rutina en pausa" : "Rutina reanudada");
+        mutationFn: (input: CreateScheduleInput) =>
+            requestSchedule(id, {
+                method: "PUT",
+                body: input,
+                fallback: "No se pudo guardar la habilidad.",
+            }),
+        onSuccess: () => {
+            invalidate();
+            toast.success("Habilidad actualizada.");
         },
     });
 }
 
-export function useCancelSchedule() {
-    const queryClient = useQueryClient();
-    const after = useAfterScheduleChange();
+export function useSetSchedulePaused(id: string) {
+    const invalidate = useInvalidateSchedules();
+
     return useMutation({
-        mutationFn: (id: string) => cancelSchedule(id),
-        onSuccess: (_result, id) => {
-            queryClient.removeQueries({ queryKey: queryKeys.schedule(id) });
-            after();
+        mutationFn: (paused: boolean) =>
+            requestSchedule(`${id}/${paused ? "pause" : "resume"}`, {
+                method: "POST",
+                fallback: "No se pudo cambiar la habilidad.",
+            }),
+        onSuccess: (_schedule, paused) => {
+            invalidate();
+            toast.success(paused ? "Habilidad en pausa." : "Habilidad reanudada.");
         },
-        onError: (error) => toast.error(errorMessage(error)),
+        onError: (error) => toast.error(error.message),
+    });
+}
+
+export function useCancelSchedule(id: string) {
+    const invalidate = useInvalidateSchedules();
+
+    return useMutation({
+        mutationFn: () =>
+            apiRequest(`/api/v1/schedules/${id}`, {
+                method: "DELETE",
+                fallback: "No se pudo cancelar la habilidad.",
+            }),
+        onSuccess: () => {
+            invalidate();
+            toast.success("Habilidad cancelada.");
+        },
+        onError: (error) => toast.error(error.message),
     });
 }

@@ -1,21 +1,13 @@
 import { createFileRoute, redirect } from "@tanstack/react-router";
-import { LoginScreen } from "@/features/auth/LoginScreen";
-import { sessionQuery } from "@/queries/session";
-
-type LoginSearch = { redirect?: string };
+import { checkAuth } from "@/auth/useAuth";
+import { LoginPage } from "@/pages/LoginPage";
 
 export const Route = createFileRoute("/login")({
-    validateSearch: (search: Record<string, unknown>): LoginSearch => ({
-        redirect: typeof search.redirect === "string" ? search.redirect : undefined,
-    }),
-    beforeLoad: async ({ context }) => {
-        const user = await context.queryClient.fetchQuery(sessionQuery).catch(() => null);
-        if (user) throw redirect({ to: "/" });
+    component: LoginPage,
+    beforeLoad: async () => {
+        const isAuthenticated = await checkAuth();
+        if (isAuthenticated) {
+            throw redirect({ to: "/tasks" });
+        }
     },
-    component: LoginRoute,
 });
-
-function LoginRoute() {
-    const { redirect: target } = Route.useSearch();
-    return <LoginScreen redirect={target} />;
-}

@@ -1,11 +1,13 @@
 import { createFileRoute, redirect } from "@tanstack/react-router";
-import { RegisterScreen } from "@/features/auth/RegisterScreen";
-import { sessionQuery } from "@/queries/session";
+import { checkAuth } from "@/auth/useAuth";
+import { RegisterPage } from "@/pages/RegisterPage";
 
 export const Route = createFileRoute("/register")({
-    beforeLoad: async ({ context }) => {
-        const user = await context.queryClient.fetchQuery(sessionQuery).catch(() => null);
-        if (user) throw redirect({ to: "/" });
+    component: RegisterPage,
+    beforeLoad: async () => {
+        const isAuthenticated = await checkAuth();
+        if (isAuthenticated) {
+            throw redirect({ to: "/tasks" });
+        }
     },
-    component: RegisterScreen,
 });

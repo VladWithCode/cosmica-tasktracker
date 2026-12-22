@@ -26,8 +26,7 @@ git show main:frontend/src/lib/tasks.ts
 3. **Scope conflict to settle before porting features.** `docs/redesign.md`
    goal 8 says "No behavior changes", and its non-goals exclude new features
    and backend changes. Everything in sections 2 and 4 is outside that scope.
-   Confirm with the owner which features are in, then update the goals and
-   the decision log. This document does not record that approval.
+   The owner approved all of it on 2026-12-21; see the decision log there.
 4. **Three existing screens need fixes as soon as the new backend is in**, even
    if no feature is ported (section 3).
 5. **Port behavior, not code.** The two clients have different data layers,
