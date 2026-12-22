@@ -3,7 +3,7 @@ WORKDIR /src/frontend
 COPY frontend/package.json frontend/bun.lock ./
 RUN bun install --frozen-lockfile
 COPY frontend/ ./
-RUN bun run build
+RUN bun run build && bun scripts/compressAssets.mjs
 
 FROM docker.io/library/golang:1.25-alpine AS go-build
 ENV CGO_ENABLED=0
@@ -26,6 +26,6 @@ USER app
 EXPOSE 8080
 CMD ["sh", "-c", "goose -dir /app/migrations postgres \"$DATABASE_URL\" up && exec /app/tasktracker"]
 
-FROM docker.io/library/caddy:2.10-alpine AS web
+FROM docker.io/library/caddy:2.11-alpine AS web
 COPY Caddyfile /etc/caddy/Caddyfile
 COPY --from=web-build /src/frontend/dist /srv
