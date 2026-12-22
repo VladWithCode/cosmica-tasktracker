@@ -1,6 +1,10 @@
 import {
     AnimationClip,
     AnimationMixer,
+    Box3,
+    DirectionalLight,
+    Group,
+    HemisphereLight,
     LinearFilter,
     LoopOnce,
     MathUtils,
@@ -8,13 +12,16 @@ import {
     MeshBasicMaterial,
     PerspectiveCamera,
     Scene,
+    Texture,
     Vector3,
     WebGLRenderer,
+    type Material,
     type Object3D,
 } from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { GLTFLoader, type GLTF } from "three/addons/loaders/GLTFLoader.js";
 import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
+import { SMALLEST_STAGE_SCALE } from "@/lib/character";
 
 // This is the only module that may import three.js. Load it with import(), never statically:
 // scripts/checkBundle.mjs fails the build when three.js reaches another chunk.
@@ -23,19 +30,19 @@ interface CharacterSceneOptions {
     character: ArrayBuffer;
     room: ArrayBuffer;
     animate: boolean;
-    /** The value of `setStageScale` at which only the character is left. */
-    smallestScale: number;
 }
 
 export interface CharacterScene {
-    /** Tells the scene how much the page has scaled the container down. */
+    /** Tells the scene how much the page has scaled the container down. Only the character is left at the end. */
     setStageScale: (scale: number) => void;
     dispose: () => void;
 }
 
 const CAMERA_DISTANCE = 7;
 const MAX_FRAME_SECONDS = 0.1;
-// Half the height to show, in metres, when only the character is left. It is 1.12 m tall.
+// Every character is scaled to the height of the default one, in metres, to fit the room.
+const CHARACTER_HEIGHT = 0.985;
+// Half the height to show when only the character is left.
 const CHARACTER_HALF_HEIGHT = 0.64;
 // Size of the character when the room is gone, relative to its final size. It grows the rest in the corner.
 const SIZE_WITHOUT_ROOM = 0.75;
@@ -45,7 +52,7 @@ const LIGHT = new Vector3(-0.45, 0.62, 0.7).normalize();
 
 export async function createCharacterScene(
     container: HTMLElement,
-    { character, room, animate, smallestScale }: CharacterSceneOptions,
+    { character, room, animate }: CharacterSceneOptions,
 ): Promise<CharacterScene> {
     const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
     const [characterModel, roomModel] = await Promise.all([
@@ -59,7 +66,11 @@ export async function createCharacterScene(
     const scene = new Scene();
     const updateCharacter = prepareCharacter(characterModel, animate);
     const setRoomOpacity = prepareRoom(roomModel.scene, animate);
-    scene.add(roomModel.scene, characterModel.scene);
+    scene.add(roomModel.scene, fitToRoom(characterModel.scene));
+    // Unlit materials, like the ones in the default models, ignore these.
+    const sun = new DirectionalLight(0xffffff, 1.8);
+    sun.position.copy(LIGHT);
+    scene.add(sun, new HemisphereLight(0xffffff, 0xb8a9c9, 1.5));
 
     const camera = new PerspectiveCamera(24, 1, 1, 20);
     const controls = createControls(camera, renderer.domElement);
@@ -73,7 +84,7 @@ export async function createCharacterScene(
      * Sizes are relative to the character's size on screen before any scrolling.
      */
     const applyStageScale = () => {
-        const finalSize = (smallestScale * halfHeight) / CHARACTER_HALF_HEIGHT;
+        const finalSize = (SMALLEST_STAGE_SCALE * halfHeight) / CHARACTER_HALF_HEIGHT;
         const sizeWithoutRoom = SIZE_WITHOUT_ROOM * finalSize;
         const size =
             stageScale > sizeWithoutRoom
@@ -81,7 +92,7 @@ export async function createCharacterScene(
                 : MathUtils.mapLinear(
                       stageScale,
                       sizeWithoutRoom,
-                      smallestScale,
+                      SMALLEST_STAGE_SCALE,
                       sizeWithoutRoom,
                       finalSize,
                   );
@@ -171,14 +182,17 @@ function frameCamera(camera: PerspectiveCamera, aspect: number) {
 function prepareCharacter({ animations, scene }: GLTF, animate: boolean) {
     forEachMesh(scene, (mesh, material) => {
         mesh.frustumCulled = false; // Its bounds do not follow the skeleton.
-        if (material.map) {
-            applyCelShading(material);
-        }
+        mesh.renderOrder = 3; // After the room, which shows through soft edges such as hair.
+        applyCelShading(material);
     });
 
     const mixer = new AnimationMixer(scene);
-    mixer.clipAction(findClip(animations, "Idle")).play();
-    const blink = mixer.clipAction(findClip(animations, "Blink")).setLoop(LoopOnce, 1);
+    const idle = findClip(animations, "Idle") ?? animations[0];
+    if (idle) {
+        mixer.clipAction(idle).play();
+    }
+    const blinkClip = findClip(animations, "Blink");
+    const blink = blinkClip && mixer.clipAction(blinkClip).setLoop(LoopOnce, 1);
     mixer.update(0);
 
     let secondsToBlink = 1.5;
@@ -188,37 +202,49 @@ function prepareCharacter({ animations, scene }: GLTF, animate: boolean) {
         }
         secondsToBlink -= seconds;
         if (secondsToBlink <= 0) {
-            blink.reset().play();
+            blink?.reset().play();
             secondsToBlink = Math.random() < 0.15 ? 0.45 : 2.2 + Math.random() * 3;
         }
         mixer.update(seconds);
     };
 }
 
-function findClip(clips: AnimationClip[], name: string) {
-    const clip = AnimationClip.findByName(clips, name);
-    if (!clip) {
-        throw new Error(`The character has no "${name}" animation`);
+function findClip(clips: AnimationClip[], name: string): AnimationClip | undefined {
+    return clips.find((clip) => clip.name.toLowerCase() === name.toLowerCase());
+}
+
+/** Stands the character on the middle of the rug, at the height that the camera expects. */
+function fitToRoom(character: Object3D) {
+    character.updateMatrixWorld(true);
+    const bounds = new Box3().setFromObject(character, true);
+    const size = bounds.getSize(new Vector3());
+    if (!(size.y > 0)) {
+        throw new Error("The character has no visible geometry");
     }
-    return clip;
+    const center = bounds.getCenter(new Vector3());
+    const scale = CHARACTER_HEIGHT / size.y;
+    const fitted = new Group();
+    fitted.add(character);
+    fitted.scale.setScalar(scale);
+    fitted.position.set(-center.x * scale, -bounds.min.y * scale, -center.z * scale);
+    return fitted;
 }
 
 /** Returns a function that sets the opacity of the whole room. */
 function prepareRoom(room: Object3D, animate: boolean) {
-    const materials: MeshBasicMaterial[] = [];
+    const materials: Material[] = [];
     forEachMesh(room, (mesh, material) => {
         materials.push(material);
         // Set once at the start: changing it later would compile the shaders again during a scroll.
         material.transparent = true;
         const isLightHalo = mesh.geometry.hasAttribute("uv1");
         // Outlines are black shells behind the walls. Drawn after them, they do not show through a fading room.
-        const isOutline = !material.map;
+        const isOutline = !hasMap(material);
         mesh.renderOrder = isLightHalo ? 2 : isOutline ? 1 : 0;
         if (isLightHalo && animate) {
             applyFlicker(mesh, material);
-        } else if (!isLightHalo && material.map) {
-            applyCelShading(material);
         }
+        applyCelShading(material);
     });
     room.traverse((node) => {
         node.updateMatrix();
@@ -233,11 +259,12 @@ function prepareRoom(room: Object3D, animate: boolean) {
 }
 
 /**
- * Two-tone cel shading. The palette texture has one colour per column and these rows, by V:
+ * Two-tone cel shading for the materials named "..._Toon". Other materials keep their own look.
+ * The palette texture has one colour per column and these rows, by V:
  * lit colour (0.875), shaded colour (0.625), light threshold and edge softness (0.375).
  */
-function applyCelShading(material: MeshBasicMaterial) {
-    if (material.userData.isCelShaded || !material.map) {
+function applyCelShading(material: Material) {
+    if (!hasMap(material) || !material.name.endsWith("_Toon") || material.userData.isCelShaded) {
         return;
     }
     material.userData.isCelShaded = true;
@@ -277,7 +304,7 @@ function applyCelShading(material: MeshBasicMaterial) {
 }
 
 /** Slow flicker for the light halos. The second UV set holds each light's phase and flicker depth. */
-function applyFlicker(mesh: Mesh, material: MeshBasicMaterial) {
+function applyFlicker(mesh: Mesh, material: Material) {
     const time = { value: 0 };
     material.onBeforeCompile = (shader) => {
         shader.uniforms.uTime = time;
@@ -307,20 +334,27 @@ function applyFlicker(mesh: Mesh, material: MeshBasicMaterial) {
 
 function forEachMesh(
     root: Object3D,
-    visit: (mesh: Mesh, material: MeshBasicMaterial) => void,
+    visit: (mesh: Mesh, material: Material) => void,
 ) {
     root.traverse((node) => {
-        // Every material in both models is unlit, which GLTFLoader loads as MeshBasicMaterial.
-        if (node instanceof Mesh && node.material instanceof MeshBasicMaterial) {
-            visit(node, node.material);
+        if (node instanceof Mesh) {
+            visit(node, node.material as Material); // GLTFLoader gives each mesh a single material.
         }
     });
+}
+
+function hasMap(material: Material): material is MeshBasicMaterial & { map: Texture } {
+    return material instanceof MeshBasicMaterial && material.map !== null;
 }
 
 function disposeMeshes(root: Object3D) {
     forEachMesh(root, (mesh, material) => {
         mesh.geometry.dispose();
-        material.map?.dispose();
+        for (const value of Object.values(material)) {
+            if (value instanceof Texture) {
+                value.dispose();
+            }
+        }
         material.dispose();
     });
 }

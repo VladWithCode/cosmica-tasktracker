@@ -1,6 +1,5 @@
 import { useEffect, type RefObject } from "react";
-
-export const SMALLEST_STAGE_SCALE = 0.4;
+import { SMALLEST_STAGE_SCALE } from "@/lib/character";
 
 // Beside the stats there is no need to shrink, and on low screens the stage is not sticky.
 const SHRINKING_LAYOUT = "(width < 64rem) and (height >= 32rem)";

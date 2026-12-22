@@ -72,7 +72,7 @@ Steps:
    - otherwise falls back to `npm install --no-audit --no-fund`.
 4. `npm run build` (Vite production build + `tsc`, plus the PWA service
    worker bundle). It ends with `scripts/checkBundle.mjs`, which fails when
-   three.js could load outside the character page.
+   three.js could load where the 3D character is not shown.
 5. `npm run test` (Vitest, headless).
 
 `bun.lock` is not consumed by the CI: GitHub-hosted runners use npm because

@@ -31,6 +31,7 @@ import { Route as SharedUserIdRouteImport } from './routes/shared/$userId'
 import { Route as SchedulesIdRouteImport } from './routes/schedules/$id'
 import { Route as NotesHistoryRouteImport } from './routes/notes/history'
 import { Route as DashboardStatsRouteImport } from './routes/dashboard/stats'
+import { Route as AdminCharactersRouteImport } from './routes/admin/characters'
 import { Route as NotesIdIndexRouteImport } from './routes/notes/$id/index'
 import { Route as NotesIdEditRouteImport } from './routes/notes/$id/edit'
 
@@ -144,6 +145,11 @@ const DashboardStatsRoute = DashboardStatsRouteImport.update({
   path: '/stats',
   getParentRoute: () => DashboardRouteRoute,
 } as any)
+const AdminCharactersRoute = AdminCharactersRouteImport.update({
+  id: '/admin/characters',
+  path: '/admin/characters',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const NotesIdIndexRoute = NotesIdIndexRouteImport.update({
   id: '/$id/',
   path: '/$id/',
@@ -168,6 +174,7 @@ export interface FileRoutesByFullPath {
   '/profile': typeof ProfileRoute
   '/register': typeof RegisterRoute
   '/stats': typeof StatsRoute
+  '/admin/characters': typeof AdminCharactersRoute
   '/dashboard/stats': typeof DashboardStatsRoute
   '/notes/history': typeof NotesHistoryRoute
   '/schedules/$id': typeof SchedulesIdRoute
@@ -190,6 +197,7 @@ export interface FileRoutesByTo {
   '/profile': typeof ProfileRoute
   '/register': typeof RegisterRoute
   '/stats': typeof StatsRoute
+  '/admin/characters': typeof AdminCharactersRoute
   '/dashboard/stats': typeof DashboardStatsRoute
   '/notes/history': typeof NotesHistoryRoute
   '/schedules/$id': typeof SchedulesIdRoute
@@ -217,6 +225,7 @@ export interface FileRoutesById {
   '/profile': typeof ProfileRoute
   '/register': typeof RegisterRoute
   '/stats': typeof StatsRoute
+  '/admin/characters': typeof AdminCharactersRoute
   '/dashboard/stats': typeof DashboardStatsRoute
   '/notes/history': typeof NotesHistoryRoute
   '/schedules/$id': typeof SchedulesIdRoute
@@ -245,6 +254,7 @@ export interface FileRouteTypes {
     | '/profile'
     | '/register'
     | '/stats'
+    | '/admin/characters'
     | '/dashboard/stats'
     | '/notes/history'
     | '/schedules/$id'
@@ -267,6 +277,7 @@ export interface FileRouteTypes {
     | '/profile'
     | '/register'
     | '/stats'
+    | '/admin/characters'
     | '/dashboard/stats'
     | '/notes/history'
     | '/schedules/$id'
@@ -293,6 +304,7 @@ export interface FileRouteTypes {
     | '/profile'
     | '/register'
     | '/stats'
+    | '/admin/characters'
     | '/dashboard/stats'
     | '/notes/history'
     | '/schedules/$id'
@@ -320,6 +332,7 @@ export interface RootRouteChildren {
   ProfileRoute: typeof ProfileRoute
   RegisterRoute: typeof RegisterRoute
   StatsRoute: typeof StatsRoute
+  AdminCharactersRoute: typeof AdminCharactersRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -478,6 +491,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DashboardStatsRouteImport
       parentRoute: typeof DashboardRouteRoute
     }
+    '/admin/characters': {
+      id: '/admin/characters'
+      path: '/admin/characters'
+      fullPath: '/admin/characters'
+      preLoaderRoute: typeof AdminCharactersRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/notes/$id/': {
       id: '/notes/$id/'
       path: '/$id'
@@ -582,6 +602,7 @@ const rootRouteChildren: RootRouteChildren = {
   ProfileRoute: ProfileRoute,
   RegisterRoute: RegisterRoute,
   StatsRoute: StatsRoute,
+  AdminCharactersRoute: AdminCharactersRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

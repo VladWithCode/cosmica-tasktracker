@@ -1,3 +1,6 @@
+/** How small the 3D character gets in the corner while the page scrolls. */
+export const SMALLEST_STAGE_SCALE = 0.4;
+
 export interface CharacterSkill {
     name: string;
     level: number | "MÁX";

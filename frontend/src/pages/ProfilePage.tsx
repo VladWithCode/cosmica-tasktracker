@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { KeyRound, Loader2, LogOut } from "lucide-react";
+import { Link } from "@tanstack/react-router";
+import { KeyRound, Loader2, LogOut, PersonStanding } from "lucide-react";
 import { AlliesWindow } from "@/components/profile/AlliesWindow";
 import { PasswordForm, ProfileForm } from "@/components/profile/AccountForms";
 import { MessagesWindow } from "@/components/profile/MessagesWindow";
@@ -42,6 +43,14 @@ export function ProfilePage() {
             <AlliesWindow />
             <NotificationSettings />
             {profile ? <AccountWindow profile={profile} /> : null}
+            {profile?.role === "superadmin" ? (
+                <Button asChild className="w-full" size="touch" variant="outline">
+                    <Link to="/admin/characters">
+                        <PersonStanding aria-hidden />
+                        Asignar personajes
+                    </Link>
+                </Button>
+            ) : null}
             <Button
                 className="w-full"
                 disabled={logout.isPending}

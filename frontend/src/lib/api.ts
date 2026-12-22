@@ -34,9 +34,7 @@ export async function apiRequest<TData>(
         method,
         // A removal may be sent while the page closes.
         keepalive: method === "DELETE",
-        ...(body === undefined
-            ? {}
-            : { body: JSON.stringify(body), headers: { "Content-Type": "application/json" } }),
+        ...encodeBody(body),
     });
     const payload = (await response.json().catch(() => null)) as ApiResponse<TData> | null;
 
@@ -49,6 +47,16 @@ export async function apiRequest<TData>(
     }
 
     return payload?.data ?? {};
+}
+
+function encodeBody(body: unknown): RequestInit {
+    if (body === undefined) {
+        return {};
+    }
+    // The browser writes the multipart header itself, with the boundary it chose.
+    return body instanceof FormData
+        ? { body }
+        : { body: JSON.stringify(body), headers: { "Content-Type": "application/json" } };
 }
 
 function buildUrl(path: string, query: ApiRequestOptions["query"]) {

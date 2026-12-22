@@ -18,7 +18,7 @@ export default defineConfig({
             filename: 'service-worker.ts',
             strategies: 'injectManifest',
             injectManifest: {
-                // three.js: the character page downloads it when it opens.
+                // three.js: the pages with the 3D character download it when they open.
                 globIgnores: ['**/characterScene-*.js'],
             },
             injectRegister: 'auto',

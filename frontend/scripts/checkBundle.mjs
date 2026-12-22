@@ -1,4 +1,4 @@
-// Fails the build when three.js could reach someone who has not opened the character page.
+// Fails the build when three.js could reach someone who has not opened a page with the 3D character.
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
@@ -32,7 +32,7 @@ for (const name of ["index.html", "service-worker.js"]) {
 }
 
 if (problems.length > 0) {
-    console.error(`three.js must load only on the character page:\n- ${problems.join("\n- ")}`);
+    console.error(`three.js must load only where the 3D character is shown:\n- ${problems.join("\n- ")}`);
     process.exit(1);
 }
-console.log("Bundle check passed: three.js loads only on the character page.");
+console.log("Bundle check passed: three.js loads only where the 3D character is shown.");
