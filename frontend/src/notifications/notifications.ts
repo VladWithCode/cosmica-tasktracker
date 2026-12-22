@@ -207,7 +207,7 @@ async function getServiceWorkerRegistration(): Promise<ServiceWorkerRegistration
         return existingRegistration;
     }
 
-    return navigator.serviceWorker.register("/notif_sw.js");
+    return navigator.serviceWorker.register("/service-worker.js");
 }
 
 /** iPhone and iPad allow push only for an app opened from the Home Screen. */

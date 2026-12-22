@@ -754,3 +754,4 @@ product name is Cosmica Tasktracker.
 | 2026-12-21 | `/agenda` opens on today; its week strip opens into the month in place | User decision: work like the date selector of `main`. Swipe or arrows change the week; with the month open, the arrows change the month and keep the day number. The notes keep their month screen |
 | 2026-12-21 | Toasts move from top-center to bottom-left, beside the floating menu button | User decision; at the top they covered the date picker, and in `main` they cover the floating button |
 | 2026-12-21 | A note opens in a reading screen, `/notes/$id`; its card shows at most 6 lines | User request: read a note without the edit form. A route gives long notes the whole screen and works with the back button |
+| 2026-12-21 | The service worker file is `service-worker.ts`, the name that `main` uses | Installed clients check `/service-worker.js` for updates. With another name they keep the old cached app after a release |

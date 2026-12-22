@@ -14,7 +14,8 @@ export default defineConfig({
         viteReact(),
         VitePWA({
             srcDir: 'src/notifications',
-            filename: 'notif_sw.ts',
+            // Keep this name: installed clients only update from /service-worker.js.
+            filename: 'service-worker.ts',
             strategies: 'injectManifest',
             injectRegister: 'auto',
             devOptions: {
