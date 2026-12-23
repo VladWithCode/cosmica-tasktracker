@@ -49,6 +49,28 @@ export interface Ticket {
     updated_at: string;
 }
 
+/** One line of a ticket seen from its product. */
+export interface ProductPrice {
+    ticket_id: string;
+    product_id: string;
+    store_id: string;
+    store_name: string;
+    kind: TicketKind;
+    date: string;
+    packages: number;
+    size: number;
+    total_cents: number;
+    is_offer: boolean;
+}
+
+export interface ProductPrices {
+    product: Product;
+    /** Every price, newest first. */
+    history: ProductPrice[];
+    /** What each store charges now, one per package size. Offers only fill gaps. */
+    current: ProductPrice[];
+}
+
 export interface TicketItemInput {
     product_id?: string;
     new_product?: { name: string; unit: ProductUnit; category: string };

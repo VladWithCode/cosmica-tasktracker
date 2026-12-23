@@ -135,6 +135,15 @@ export function formatDayShort(value: string): string {
     });
 }
 
+/** "26 ago 2026" */
+export function formatDate(value: string): string {
+    return parseDateString(value).toLocaleDateString("es-MX", {
+        day: "numeric",
+        month: "short",
+        year: "numeric",
+    });
+}
+
 /** "jueves, 26 de agosto" */
 export function formatDayWithoutYear(value: string): string {
     return parseDateString(value).toLocaleDateString("es-MX", {

@@ -8,7 +8,7 @@ export const Route = createFileRoute("/market/catalog")({
 
 function MarketCatalogRoute() {
     return (
-        <AppShell showBackButton title="Catálogo">
+        <AppShell title="Mercado">
             <MarketCatalogPage />
         </AppShell>
     );

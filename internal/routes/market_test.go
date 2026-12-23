@@ -2,7 +2,9 @@ package routes
 
 import (
 	"encoding/json"
+	"fmt"
 	"net/http"
+	"reflect"
 	"strings"
 	"testing"
 	"time"
@@ -198,6 +200,38 @@ func TestEditStoresAndProducts(t *testing.T) {
 	milk := "products/" + ticket.Items[1].ProductID
 	requestMarket(t, router, cookie, http.MethodPut, milk, gin.H{"name": "Leche", "unit": "g"}, http.StatusOK)
 	requestMarket(t, router, cookie, http.MethodDelete, milk, nil, http.StatusOK)
+}
+
+func TestProductPrices(t *testing.T) {
+	router := setupAuthRouteTest(t)
+	cookie, _ := registerBackupUser(t, router, "prices")
+	other, _ := registerBackupUser(t, router, "pricesother")
+	offer := func(size int, totalCents int) gin.H {
+		item := newItem("Leche", "ml", 1, size, totalCents)
+		item["is_offer"] = true
+		return item
+	}
+	first := saveTicket(t, router, cookie, uuid.NewString(), ticketPayload("Walmart", "2026-10-01",
+		newItem("Leche", "ml", 1, 1000, 2500), newItem("Leche", "ml", 1, 1500, 3600)))
+	saveTicket(t, router, cookie, uuid.NewString(), ticketPayload("Walmart", "2026-11-01", newItem("Leche", "ml", 1, 1000, 2800)))
+	saveTicket(t, router, cookie, uuid.NewString(), ticketPayload("Walmart", "2026-12-01", offer(1000, 1900)))
+	saveTicket(t, router, cookie, uuid.NewString(), ticketPayload("Oxxo", "2026-12-02", offer(1000, 2000)))
+	closed := saveTicket(t, router, cookie, uuid.NewString(), ticketPayload("Cerrada", "2026-12-03", newItem("Leche", "ml", 1, 1000, 1000)))
+	requestMarket(t, router, cookie, http.MethodPut, "stores/"+closed.Store.ID, gin.H{"name": "Cerrada", "archived": true}, http.StatusOK)
+
+	path := "products/" + first.Items[0].ProductID + "/prices"
+	prices := readMarket[db.ProductPrices](t, requestMarket(t, router, cookie, http.MethodGet, path, nil, http.StatusOK))
+	if len(prices.History) != 6 || prices.History[0].StoreName != "Cerrada" || prices.Product.Name != "Leche" {
+		t.Fatalf("history = %+v", prices.History)
+	}
+	current := map[string]int{}
+	for _, price := range prices.Current {
+		current[fmt.Sprintf("%s %d", price.StoreName, price.Size)] = price.TotalCents
+	}
+	if want := map[string]int{"Walmart 1000": 2800, "Walmart 1500": 3600, "Oxxo 1000": 2000}; !reflect.DeepEqual(current, want) {
+		t.Fatalf("current prices = %v, want %v", current, want)
+	}
+	requestMarket(t, router, other, http.MethodGet, path, nil, http.StatusNotFound)
 }
 
 func TestBackupRestoreMatchesMarketNames(t *testing.T) {

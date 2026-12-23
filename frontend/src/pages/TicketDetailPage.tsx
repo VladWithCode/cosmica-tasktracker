@@ -51,7 +51,13 @@ function TicketDetail({ ticket }: { ticket: Ticket }) {
                 {ticket.items.map((item, index) => (
                     <li className="flex items-start justify-between gap-3 py-3 first:pt-0" key={index}>
                         <div className="min-w-0">
-                            <p className="break-words font-semibold text-foreground">{item.product_name}</p>
+                            <Link
+                                className="break-words rounded-sm font-semibold text-foreground underline-offset-4 outline-none hover:underline focus-visible:ring-[3px] focus-visible:ring-ring/50"
+                                params={{ id: item.product_id }}
+                                to="/market/products/$id"
+                            >
+                                {item.product_name}
+                            </Link>
                             <p className="mt-0.5 text-sm tabular-nums text-muted-foreground">
                                 {formatSize(item)} · {formatUnitPrice(item)}
                             </p>

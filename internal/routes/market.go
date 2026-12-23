@@ -58,6 +58,7 @@ func registerMarketRoutes(router *gin.RouterGroup) {
 	router.GET("/market/catalog", GetMarketCatalog)
 	router.PUT("/market/stores/:id", UpdateStore)
 	router.DELETE("/market/stores/:id", DeleteStore)
+	router.GET("/market/products/:id/prices", GetProductPrices)
 	router.PUT("/market/products/:id", UpdateProduct)
 	router.DELETE("/market/products/:id", DeleteProduct)
 	router.GET("/market/tickets", GetTickets)
@@ -113,6 +114,21 @@ func DeleteStore(c *gin.Context) {
 		return
 	}
 	httpx.OK(c, gin.H{"id": id}, "Tienda eliminada")
+}
+
+// GetProductPrices returns a product with its price history and what each
+// store charges now.
+func GetProductPrices(c *gin.Context) {
+	id, userID, ok := marketTarget(c)
+	if !ok {
+		return
+	}
+	prices, err := db.GetProductPrices(c.Request.Context(), id, userID)
+	if err != nil {
+		rejectMarket(c, err)
+		return
+	}
+	httpx.OK(c, prices, "Precios obtenidos")
 }
 
 func UpdateProduct(c *gin.Context) {

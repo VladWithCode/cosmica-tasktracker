@@ -40,6 +40,7 @@ import { Route as AdminCharactersRouteImport } from './routes/admin/characters'
 import { Route as NotesIdIndexRouteImport } from './routes/notes/$id/index'
 import { Route as MarketIdIndexRouteImport } from './routes/market/$id/index'
 import { Route as NotesIdEditRouteImport } from './routes/notes/$id/edit'
+import { Route as MarketProductsIdRouteImport } from './routes/market/products/$id'
 import { Route as MarketIdEditRouteImport } from './routes/market/$id/edit'
 
 const StatsRoute = StatsRouteImport.update({
@@ -197,6 +198,11 @@ const NotesIdEditRoute = NotesIdEditRouteImport.update({
   path: '/$id/edit',
   getParentRoute: () => NotesRouteRoute,
 } as any)
+const MarketProductsIdRoute = MarketProductsIdRouteImport.update({
+  id: '/products/$id',
+  path: '/products/$id',
+  getParentRoute: () => MarketRouteRoute,
+} as any)
 const MarketIdEditRoute = MarketIdEditRouteImport.update({
   id: '/$id/edit',
   path: '/$id/edit',
@@ -233,6 +239,7 @@ export interface FileRoutesByFullPath {
   '/schedules/': typeof SchedulesIndexRoute
   '/tasks/': typeof TasksIndexRoute
   '/market/$id/edit': typeof MarketIdEditRoute
+  '/market/products/$id': typeof MarketProductsIdRoute
   '/notes/$id/edit': typeof NotesIdEditRoute
   '/market/$id': typeof MarketIdIndexRoute
   '/notes/$id': typeof NotesIdIndexRoute
@@ -262,6 +269,7 @@ export interface FileRoutesByTo {
   '/schedules': typeof SchedulesIndexRoute
   '/tasks': typeof TasksIndexRoute
   '/market/$id/edit': typeof MarketIdEditRoute
+  '/market/products/$id': typeof MarketProductsIdRoute
   '/notes/$id/edit': typeof NotesIdEditRoute
   '/market/$id': typeof MarketIdIndexRoute
   '/notes/$id': typeof NotesIdIndexRoute
@@ -297,6 +305,7 @@ export interface FileRoutesById {
   '/schedules/': typeof SchedulesIndexRoute
   '/tasks/': typeof TasksIndexRoute
   '/market/$id/edit': typeof MarketIdEditRoute
+  '/market/products/$id': typeof MarketProductsIdRoute
   '/notes/$id/edit': typeof NotesIdEditRoute
   '/market/$id/': typeof MarketIdIndexRoute
   '/notes/$id/': typeof NotesIdIndexRoute
@@ -333,6 +342,7 @@ export interface FileRouteTypes {
     | '/schedules/'
     | '/tasks/'
     | '/market/$id/edit'
+    | '/market/products/$id'
     | '/notes/$id/edit'
     | '/market/$id'
     | '/notes/$id'
@@ -362,6 +372,7 @@ export interface FileRouteTypes {
     | '/schedules'
     | '/tasks'
     | '/market/$id/edit'
+    | '/market/products/$id'
     | '/notes/$id/edit'
     | '/market/$id'
     | '/notes/$id'
@@ -396,6 +407,7 @@ export interface FileRouteTypes {
     | '/schedules/'
     | '/tasks/'
     | '/market/$id/edit'
+    | '/market/products/$id'
     | '/notes/$id/edit'
     | '/market/$id/'
     | '/notes/$id/'
@@ -638,6 +650,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof NotesIdEditRouteImport
       parentRoute: typeof NotesRouteRoute
     }
+    '/market/products/$id': {
+      id: '/market/products/$id'
+      path: '/products/$id'
+      fullPath: '/market/products/$id'
+      preLoaderRoute: typeof MarketProductsIdRouteImport
+      parentRoute: typeof MarketRouteRoute
+    }
     '/market/$id/edit': {
       id: '/market/$id/edit'
       path: '/$id/edit'
@@ -667,6 +686,7 @@ interface MarketRouteRouteChildren {
   MarketNewRoute: typeof MarketNewRoute
   MarketIndexRoute: typeof MarketIndexRoute
   MarketIdEditRoute: typeof MarketIdEditRoute
+  MarketProductsIdRoute: typeof MarketProductsIdRoute
   MarketIdIndexRoute: typeof MarketIdIndexRoute
 }
 
@@ -675,6 +695,7 @@ const MarketRouteRouteChildren: MarketRouteRouteChildren = {
   MarketNewRoute: MarketNewRoute,
   MarketIndexRoute: MarketIndexRoute,
   MarketIdEditRoute: MarketIdEditRoute,
+  MarketProductsIdRoute: MarketProductsIdRoute,
   MarketIdIndexRoute: MarketIdIndexRoute,
 }
 

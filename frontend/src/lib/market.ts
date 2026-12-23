@@ -84,6 +84,19 @@ export function formatSize(item: { packages: number; size: number; unit: Product
     return item.packages === 1 ? size : `${item.packages} × ${size}`;
 }
 
+/** Cents per kg, L or piece: the number that makes packages comparable. */
+export function unitPrice(
+    item: { packages: number; size: number; total_cents: number },
+    unit: ProductUnit,
+): number {
+    return (item.total_cents * sizeUnits[priceUnits[unit]].factor) / (item.packages * item.size);
+}
+
+/** "por L" */
+export function perUnitLabel(unit: ProductUnit): string {
+    return `por ${sizeUnits[priceUnits[unit]].label}`;
+}
+
 /** "$26.00 por L" */
 export function formatUnitPrice(item: {
     packages: number;
@@ -91,8 +104,7 @@ export function formatUnitPrice(item: {
     total_cents: number;
     unit: ProductUnit;
 }): string {
-    const { factor, label } = sizeUnits[priceUnits[item.unit]];
-    return `${formatMoney((item.total_cents * factor) / (item.packages * item.size))} por ${label}`;
+    return `${formatMoney(unitPrice(item, item.unit))} ${perUnitLabel(item.unit)}`;
 }
 
 /** Same rule as market_name_key in the database: case, accents and spaces do not count. */

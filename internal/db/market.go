@@ -8,6 +8,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
+	"github.com/jackc/pgx/v5/pgxpool"
 )
 
 const (
@@ -60,6 +61,28 @@ type Product struct {
 type MarketCatalog struct {
 	Stores   []Store   `json:"stores"`
 	Products []Product `json:"products"`
+}
+
+// ProductPrice is one line of a ticket seen from its product.
+type ProductPrice struct {
+	TicketID   string `db:"ticket_id" json:"ticket_id"`
+	ProductID  string `db:"product_id" json:"product_id"`
+	StoreID    string `db:"store_id" json:"store_id"`
+	StoreName  string `db:"store_name" json:"store_name"`
+	Kind       string `db:"kind" json:"kind"`
+	Date       string `db:"date" json:"date"`
+	Packages   int    `db:"packages" json:"packages"`
+	Size       int    `db:"size" json:"size"`
+	TotalCents int    `db:"total_cents" json:"total_cents"`
+	IsOffer    bool   `db:"is_offer" json:"is_offer"`
+}
+
+type ProductPrices struct {
+	Product Product `json:"product"`
+	// History has every price, newest first.
+	History []ProductPrice `json:"history"`
+	// Current has what each store charges now. See currentPricesQuery.
+	Current []ProductPrice `json:"current"`
 }
 
 type StoreInput struct {
@@ -144,21 +167,7 @@ func GetMarketCatalog(ctx context.Context, userID string) (*MarketCatalog, error
 		return nil, err
 	}
 
-	rows, err = conn.Query(ctx,
-		`SELECT p.id, p.name, p.unit, p.category, p.archived_at IS NOT NULL AS archived, last.size AS last_size
-		FROM products p
-		LEFT JOIN LATERAL (
-			SELECT i.size
-			FROM ticket_items i
-			JOIN tickets t ON t.id = i.ticket_id
-			WHERE i.user_id = p.user_id AND i.product_id = p.id
-			ORDER BY t.date DESC, t.created_at DESC, i.position
-			LIMIT 1
-		) last ON TRUE
-		WHERE p.user_id = $1
-		ORDER BY market_name_key(p.name)`,
-		userID,
-	)
+	rows, err = conn.Query(ctx, productsQuery+`ORDER BY market_name_key(p.name)`, userID)
 	if err != nil {
 		return nil, err
 	}
@@ -166,6 +175,72 @@ func GetMarketCatalog(ctx context.Context, userID string) (*MarketCatalog, error
 		return nil, err
 	}
 	return catalog, nil
+}
+
+const productsQuery = `SELECT p.id, p.name, p.unit, p.category, p.archived_at IS NOT NULL AS archived, last.size AS last_size
+	FROM products p
+	LEFT JOIN LATERAL (
+		SELECT i.size
+		FROM ticket_items i
+		JOIN tickets t ON t.id = i.ticket_id
+		WHERE i.user_id = p.user_id AND i.product_id = p.id
+		ORDER BY t.date DESC, t.created_at DESC, i.position
+		LIMIT 1
+	) last ON TRUE
+	WHERE p.user_id = $1 `
+
+const productPriceColumns = `i.ticket_id, i.product_id, s.id AS store_id, s.name AS store_name, t.kind,
+		to_char(t.date, 'YYYY-MM-DD') AS date, i.packages, i.size, i.total_cents, i.is_offer
+	FROM ticket_items i
+	JOIN tickets t ON t.id = i.ticket_id
+	JOIN stores s ON s.id = t.store_id
+	WHERE i.user_id = $1 `
+
+// currentPricesQuery keeps the newest price of each product, store and package
+// size. An offer only counts when that store has no regular price for the size,
+// and archived stores are left out.
+const currentPricesQuery = `SELECT DISTINCT ON (i.product_id, s.id, i.size) ` + productPriceColumns + `
+		AND i.product_id = ANY($2::uuid[]) AND s.archived_at IS NULL
+	ORDER BY i.product_id, s.id, i.size, i.is_offer, t.date DESC, t.created_at DESC, i.position`
+
+func GetProductPrices(ctx context.Context, productID string, userID string) (*ProductPrices, error) {
+	conn, err := GetConn(ctx)
+	if err != nil {
+		return nil, err
+	}
+	defer conn.Release()
+
+	prices := &ProductPrices{}
+	rows, err := conn.Query(ctx, productsQuery+`AND p.id = $2`, userID, productID)
+	if err != nil {
+		return nil, err
+	}
+	prices.Product, err = pgx.CollectExactlyOneRow(rows, pgx.RowToStructByName[Product])
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil, ErrProductNotFound
+	}
+	if err != nil {
+		return nil, err
+	}
+
+	rows, err = conn.Query(ctx, `SELECT `+productPriceColumns+`AND i.product_id = $2
+		ORDER BY t.date DESC, t.created_at DESC, i.position`, userID, productID)
+	if err != nil {
+		return nil, err
+	}
+	if prices.History, err = pgx.CollectRows(rows, pgx.RowToStructByName[ProductPrice]); err != nil {
+		return nil, err
+	}
+	prices.Current, err = currentPrices(ctx, conn, userID, []string{productID})
+	return prices, err
+}
+
+func currentPrices(ctx context.Context, conn *pgxpool.Conn, userID string, productIDs []string) ([]ProductPrice, error) {
+	rows, err := conn.Query(ctx, currentPricesQuery, userID, productIDs)
+	if err != nil {
+		return nil, err
+	}
+	return pgx.CollectRows(rows, pgx.RowToStructByName[ProductPrice])
 }
 
 func UpdateStore(ctx context.Context, storeID string, userID string, input StoreInput) error {

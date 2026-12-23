@@ -6,6 +6,7 @@ import { queryClient } from "@/queries/queryClient";
 import type {
     MarketCatalog,
     ProductInput,
+    ProductPrices,
     StoreInput,
     Ticket,
     TicketInput,
@@ -52,6 +53,23 @@ async function requestTicket(id: string, options: Parameters<typeof apiRequest>[
         throw new Error("La respuesta no incluyó la compra.");
     }
     return data.ticket;
+}
+
+export function getProductPricesOpts(id: string) {
+    return queryOptions({
+        queryKey: [...marketQueryKey, "prices", id] as const,
+        queryFn: async (): Promise<ProductPrices> => {
+            const { product, history, current } = await apiRequest<ProductPrices>(
+                `/api/v1/market/products/${id}/prices`,
+                { fallback: "No se pudieron cargar los precios." },
+            );
+            if (!product) {
+                throw new Error("La respuesta no incluyó el producto.");
+            }
+            return { product, history: history ?? [], current: current ?? [] };
+        },
+        staleTime: 60_000,
+    });
 }
 
 /** Tickets carry the names of stores and products, so everything changes together. */
