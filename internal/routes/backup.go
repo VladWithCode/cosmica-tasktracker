@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"errors"
 	"fmt"
+	"io"
 	"log"
 	"net/http"
 	"time"
@@ -69,14 +70,17 @@ func restoreUploadedBackup(c *gin.Context, dryRun bool, message string) {
 		httpx.Unauthorized(c, "No autorizado")
 		return
 	}
+	restoreBackupContent(c, authData.ID, c.Request.Body, dryRun, message)
+}
 
-	file, err := backup.Decode(http.MaxBytesReader(c.Writer, c.Request.Body, backup.MaxUploadBytes))
+func restoreBackupContent(c *gin.Context, userID string, content io.ReadCloser, dryRun bool, message string) {
+	file, err := backup.Decode(http.MaxBytesReader(c.Writer, content, backup.MaxUploadBytes))
 	if err != nil {
 		rejectBackup(c, err)
 		return
 	}
 
-	result, err := db.RestoreBackupData(c.Request.Context(), authData.ID, &file.BackupData, dryRun)
+	result, err := db.RestoreBackupData(c.Request.Context(), userID, &file.BackupData, dryRun)
 	if err != nil {
 		rejectBackup(c, err)
 		return

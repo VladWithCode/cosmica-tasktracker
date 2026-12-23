@@ -70,7 +70,11 @@ Users download their routines, tasks, completions and notes as one gzipped JSON 
 - Every row is written under the signed-in user. An ID that belongs to another account is replaced by one derived from the user, so restoring twice adds nothing.
 - A new column in these tables must be added to `internal/db/backup.go`; `TestBackupKnowsEveryColumn` fails until it is.
 - Raise `SchemaVersion` in `internal/backup/file.go` when older app versions could no longer restore the file correctly.
-- Passwords, sessions, sharing, push subscriptions and character models are left out.
+- Passwords, sessions, sharing, push subscriptions, character models and the Google Drive connection are left out.
+
+## `google_drive_connections`
+
+The Google Drive that an account saves its backups to, at most one per account. `refresh_token` is encrypted with `DRIVE_TOKEN_KEY`; never store or log the plain value. See [`google-drive.md`](google-drive.md).
 
 ## Synchronization rules
 

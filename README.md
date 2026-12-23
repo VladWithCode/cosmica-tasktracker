@@ -59,6 +59,9 @@ real values (at least `POSTGRES_PASSWORD`, `JWT_SECRET`, `CORS_ALLOW_ORIGINS`,
 `USE_SECURE_COOKIES=true` and the VAPID keys). Use only letters and digits in
 `POSTGRES_PASSWORD`, because it is inserted into `DATABASE_URL` as is.
 
+Backups to Google Drive are optional and need their own credentials: see
+[`docs/google-drive.md`](docs/google-drive.md).
+
 Build, upload and start a release from your machine (Podman by default, set
 `CONTAINER_ENGINE=docker` to use Docker):
 
