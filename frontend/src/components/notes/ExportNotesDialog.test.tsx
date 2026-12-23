@@ -62,7 +62,7 @@ describe("ExportNotesDialog", () => {
 
     it("exports the chosen range", async () => {
         renderDialog(zip);
-        fireEvent.click(screen.getByRole("radio", { name: "Rango de fechas" }));
+        fireEvent.click(screen.getByRole("radio", { name: "Rango" }));
         expect(screen.getByLabelText<HTMLInputElement>("Desde").value).toBe(lastDays(7).from);
         fireEvent.change(screen.getByLabelText("Desde"), { target: { value: "2026-01-05" } });
         fireEvent.change(screen.getByLabelText("Hasta"), { target: { value: "2026-02-10" } });
@@ -73,7 +73,7 @@ describe("ExportNotesDialog", () => {
 
     it("does not send a range that ends before it starts", async () => {
         renderDialog(zip);
-        fireEvent.click(screen.getByRole("radio", { name: "Rango de fechas" }));
+        fireEvent.click(screen.getByRole("radio", { name: "Rango" }));
         fireEvent.change(screen.getByLabelText("Desde"), { target: { value: "2026-02-10" } });
         fireEvent.change(screen.getByLabelText("Hasta"), { target: { value: "2026-01-05" } });
         submit();
@@ -90,5 +90,12 @@ describe("ExportNotesDialog", () => {
         expect(await screen.findByText(message)).toBeTruthy();
         expect(onOpenChange).not.toHaveBeenCalled();
         expect(saveFile).not.toHaveBeenCalled();
+
+        fireEvent.click(screen.getByRole("radio", { name: "Rango" }));
+        await waitFor(() => expect(screen.queryByText(message)).toBeNull());
+        submit();
+        expect(await screen.findByText(message)).toBeTruthy();
+        fireEvent.change(screen.getByLabelText("Desde"), { target: { value: "2026-01-05" } });
+        await waitFor(() => expect(screen.queryByText(message)).toBeNull());
     });
 });

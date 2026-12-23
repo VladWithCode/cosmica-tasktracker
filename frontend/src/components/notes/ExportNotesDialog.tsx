@@ -19,7 +19,7 @@ import { exportNotesMutationOpts } from "@/queries/notes";
 const scopeOptions = [
     { value: "all", label: "Todas" },
     { value: "today", label: "Hoy" },
-    { value: "range", label: "Rango de fechas" },
+    { value: "range", label: "Rango" },
 ] as const;
 
 interface ExportNotesDialogProps {
@@ -58,6 +58,7 @@ function ExportNotesForm({ onClose }: { onClose: () => void }) {
         <form
             className="space-y-4"
             noValidate
+            onChange={() => exportNotes.reset()}
             onSubmit={handleSubmit((values) =>
                 exportNotes.mutate(toExportRange(values), { onSuccess: onClose }),
             )}
@@ -69,7 +70,11 @@ function ExportNotesForm({ onClose }: { onClose: () => void }) {
                     <ChoiceGroup
                         className="grid-cols-1 sm:grid-cols-3"
                         label="Qué notas"
-                        onChange={field.onChange}
+                        onChange={(next) => {
+                            // Its answer was about the previous choice.
+                            exportNotes.reset();
+                            field.onChange(next);
+                        }}
                         options={scopeOptions}
                         value={field.value}
                     />
