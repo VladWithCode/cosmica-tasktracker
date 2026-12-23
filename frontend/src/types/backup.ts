@@ -24,6 +24,11 @@ export interface DriveStatus {
     email: string;
     needs_reconnect: boolean;
     last_backup_at: string | null;
+    auto_backup: boolean;
+    /** Null while no automatic backup is planned. */
+    next_backup_at: string | null;
+    /** Set while automatic backups keep failing. */
+    problem: "drive_full" | "unavailable" | null;
 }
 
 export interface DriveBackup {

@@ -23,11 +23,16 @@ type driveConnectRequest struct {
 	State string `json:"state" binding:"required"`
 }
 
+type driveSettingsRequest struct {
+	AutoBackup *bool `json:"auto_backup" binding:"required"`
+}
+
 func registerDriveRoutes(router *gin.RouterGroup) {
 	router.GET("/backup/drive", GetDriveStatus)
 	router.POST("/backup/drive/sign-in", StartDriveSignIn)
 	router.POST("/backup/drive/connect", ConnectDrive)
 	router.DELETE("/backup/drive", DisconnectDrive)
+	router.PUT("/backup/drive/settings", UpdateDriveSettings)
 	router.GET("/backup/drive/backups", ListDriveBackups)
 	router.POST("/backup/drive/backups", CreateDriveBackup)
 	router.POST("/backup/drive/backups/:id/preview", PreviewDriveBackup)
@@ -86,6 +91,25 @@ func DisconnectDrive(c *gin.Context) {
 			return
 		}
 		httpx.OK(c, nil, "Google Drive desconectado")
+	})
+}
+
+func UpdateDriveSettings(c *gin.Context) {
+	withDriveUser(c, func(userID string) {
+		var request driveSettingsRequest
+		if err := c.ShouldBindJSON(&request); err != nil {
+			httpx.BadRequest(c, "Información inválida")
+			return
+		}
+		if err := drive.SetAutoBackup(c.Request.Context(), userID, *request.AutoBackup); err != nil {
+			rejectDrive(c, err)
+			return
+		}
+		message := "Respaldo automático desactivado"
+		if *request.AutoBackup {
+			message = "Respaldo automático activado"
+		}
+		httpx.OK(c, nil, message)
 	})
 }
 

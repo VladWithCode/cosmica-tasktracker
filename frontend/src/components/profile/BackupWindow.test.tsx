@@ -21,6 +21,9 @@ const noDrive = {
     email: "",
     needs_reconnect: false,
     last_backup_at: null,
+    auto_backup: false,
+    next_backup_at: null,
+    problem: null,
 };
 
 /** Answers every request with `body`, except the Drive status. */
@@ -139,6 +142,25 @@ describe("<BackupWindow />", () => {
         const urls = requests.map(({ url }) => url);
         expect(urls).toContain("/api/v1/backup/drive/backups/file%201/preview");
         expect(urls).toContain("/api/v1/backup/drive/backups/file%201/restore");
+    });
+
+    it("turns the automatic backup on and says why it fails", async () => {
+        const requests = stubFetch({}, 200, {
+            ...noDrive,
+            configured: true,
+            connected: true,
+            problem: "drive_full",
+        });
+        renderWindow();
+
+        const autoBackup = await screen.findByRole("switch", { name: "Respaldo automático" });
+        expect(autoBackup.getAttribute("aria-checked")).toBe("false");
+        expect(screen.getByRole("alert").textContent).toMatch(/no tiene espacio/);
+
+        fireEvent.click(autoBackup);
+        await waitFor(() => expect(requests).toHaveLength(1));
+        expect(requests[0]!.url).toBe("/api/v1/backup/drive/settings");
+        expect(requests[0]!.init?.body).toBe(JSON.stringify({ auto_backup: true }));
     });
 
     it("asks to reconnect when the access was lost", async () => {

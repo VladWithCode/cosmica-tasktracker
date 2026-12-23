@@ -74,7 +74,7 @@ Users download their routines, tasks, completions and notes as one gzipped JSON 
 
 ## `google_drive_connections`
 
-The Google Drive that an account saves its backups to, at most one per account. `refresh_token` is encrypted with `DRIVE_TOKEN_KEY`; never store or log the plain value. See [`google-drive.md`](google-drive.md).
+The Google Drive that an account saves its backups to, at most one per account. `refresh_token` is encrypted with `DRIVE_TOKEN_KEY`; never store or log the plain value. `next_backup_at` is when the scheduler makes the next automatic backup; `backup_problem` is what the user was told while they fail. See [`google-drive.md`](google-drive.md).
 
 ## Synchronization rules
 

@@ -70,6 +70,17 @@ export function useDisconnectDrive() {
     });
 }
 
+export function useSetAutoBackup() {
+    return useDriveMutation({
+        mutationFn: (enabled: boolean) =>
+            apiRequest(`${drivePath}/settings`, {
+                method: "PUT",
+                body: { auto_backup: enabled },
+                fallback: "No se pudo cambiar el respaldo automático.",
+            }),
+    });
+}
+
 export function useCreateDriveBackup() {
     return useDriveMutation({
         mutationFn: () =>
@@ -87,12 +98,16 @@ function useDriveMutation<TInput = void>({
     success,
 }: {
     mutationFn: (input: TInput) => Promise<unknown>;
-    success: string;
+    success?: string;
 }) {
     const queryClient = useQueryClient();
     return useMutation({
         mutationFn,
-        onSuccess: () => toast.success(success),
+        onSuccess: () => {
+            if (success) {
+                toast.success(success);
+            }
+        },
         onError: (error) => toast.error(error.message),
         onSettled: () => queryClient.invalidateQueries({ queryKey: driveKey }),
     });

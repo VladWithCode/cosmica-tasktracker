@@ -1,6 +1,6 @@
 # Google Drive backups
 
-Users can connect their Google Drive in **Jugador › Respaldo**, save a backup there and restore it later. The section stays hidden until the server has Google credentials.
+Users can connect their Google Drive in **Jugador › Respaldo**, save a backup there and restore it later. A weekly automatic backup is on from the start and can be turned off. The section stays hidden until the server has Google credentials.
 
 ## Set up Google
 
@@ -40,6 +40,15 @@ Then apply the migrations and restart the backend. The Docker image applies them
 - Disconnecting leaves the backups in Drive. The permission is revoked in Google only when no other account uses the same Google account, because revoking ends all of its connections.
 - When Google rejects the refresh token, the connection is marked with `needs_reconnect` and the profile asks to connect again.
 
+## Automatic backups
+
+The backend looks for due backups every 15 minutes, with no extra setup. Several servers can run at once: each backup is claimed in the database first.
+
+- The next one is 7 days after the last backup, manual or automatic. The first one runs right after connecting.
+- Accounts without any data are skipped and checked again a day later, so empty backups never replace useful ones.
+- A failed backup is tried again after 6 hours.
+- The user is told once per problem, with a push notification and a message in the profile: at once when the access is lost or the Drive is full, and after 3 failures in a row when Google does not answer. The next good backup clears it.
+
 ## API
 
 | Endpoint | Use |
@@ -48,6 +57,7 @@ Then apply the migrations and restart the backend. The Docker image applies them
 | `POST /api/v1/backup/drive/sign-in` | Google's sign-in address |
 | `POST /api/v1/backup/drive/connect` | Finish the sign-in with `code` and `state` |
 | `DELETE /api/v1/backup/drive` | Disconnect |
+| `PUT /api/v1/backup/drive/settings` | Turn the automatic backup on or off with `auto_backup` |
 | `GET /api/v1/backup/drive/backups` | List the backups |
 | `POST /api/v1/backup/drive/backups` | Back up now |
 | `POST /api/v1/backup/drive/backups/:id/preview` | What a restore would add |

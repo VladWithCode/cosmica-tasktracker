@@ -25,6 +25,8 @@ const (
 	// KeptBackups is how many backups each account keeps in its Drive.
 	KeptBackups = 8
 
+	backupInterval = 7 * 24 * time.Hour
+
 	folderName = "Cosmica"
 
 	// Private marks on our files. The user mark keeps one account from trashing
@@ -51,6 +53,11 @@ type Status struct {
 	Email          string     `json:"email"`
 	NeedsReconnect bool       `json:"needs_reconnect"`
 	LastBackupAt   *time.Time `json:"last_backup_at"`
+	AutoBackup     bool       `json:"auto_backup"`
+	// NextBackupAt is null while no automatic backup is planned.
+	NextBackupAt *time.Time `json:"next_backup_at"`
+	// Problem is set while automatic backups keep failing.
+	Problem *string `json:"problem"`
 }
 
 type Backup struct {
@@ -74,13 +81,31 @@ func GetStatus(ctx context.Context, userID string) (*Status, error) {
 	if err != nil {
 		return nil, err
 	}
-	return &Status{
+	status := &Status{
 		Configured:     true,
 		Connected:      true,
 		Email:          connection.Email,
 		NeedsReconnect: connection.NeedsReconnect,
 		LastBackupAt:   connection.LastBackupAt,
-	}, nil
+		AutoBackup:     connection.AutoBackup,
+		Problem:        connection.BackupProblem,
+	}
+	if connection.AutoBackup && !connection.NeedsReconnect {
+		status.NextBackupAt = &connection.NextBackupAt
+	}
+	return status, nil
+}
+
+// SetAutoBackup turns the weekly backup on or off.
+func SetAutoBackup(ctx context.Context, userID string, enabled bool) error {
+	if !IsConfigured() {
+		return ErrNotConfigured
+	}
+	err := db.SetDriveAutoBackup(ctx, userID, enabled, backupInterval)
+	if errors.Is(err, db.ErrDriveConnectionNotFound) {
+		return ErrNotConnected
+	}
+	return err
 }
 
 // StartConnect returns Google's sign-in address and a secret that the browser
@@ -159,7 +184,7 @@ func FinishConnect(ctx context.Context, userID string, secret string, state stri
 		GoogleAccountID: accountID,
 		Email:           email,
 		RefreshToken:    sealed,
-	}); err != nil {
+	}, backupInterval); err != nil {
 		return err
 	}
 	if previous != nil && previous.GoogleAccountID != accountID {
@@ -208,11 +233,15 @@ func (cfg *config) revokeUnlessShared(ctx context.Context, connection *db.DriveC
 }
 
 func CreateBackup(ctx context.Context, userID string) (*Backup, error) {
-	accessToken, err := openDrive(ctx, userID)
+	data, err := db.ExportBackupData(ctx, userID)
 	if err != nil {
 		return nil, err
 	}
-	data, err := db.ExportBackupData(ctx, userID)
+	return saveBackup(ctx, userID, data)
+}
+
+func saveBackup(ctx context.Context, userID string, data *db.BackupData) (*Backup, error) {
+	accessToken, err := openDrive(ctx, userID)
 	if err != nil {
 		return nil, err
 	}
@@ -235,7 +264,7 @@ func CreateBackup(ctx context.Context, userID string) (*Backup, error) {
 		return nil, driveError(err)
 	}
 
-	if err := db.SetDriveLastBackup(ctx, userID, now); err != nil {
+	if err := db.SetDriveLastBackup(ctx, userID, now, now.Add(backupInterval)); err != nil {
 		log.Printf("drive: save last backup date: %v", err)
 	}
 	if err := trashOldBackups(ctx, accessToken, userID); err != nil {

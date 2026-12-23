@@ -47,6 +47,7 @@ type fakeGoogle struct {
 	scope     string
 	challenge string
 	full      bool
+	down      bool
 	lost      bool
 	revoked   []string
 	files     []*fakeDriveFile
@@ -57,6 +58,10 @@ func (g *fakeGoogle) RoundTrip(request *http.Request) (*http.Response, error) {
 	g.mutex.Lock()
 	defer g.mutex.Unlock()
 	recorder := httptest.NewRecorder()
+	if g.down {
+		http.Error(recorder, "unavailable", http.StatusServiceUnavailable)
+		return recorder.Result(), nil
+	}
 	switch request.URL.Host {
 	case "oauth2.googleapis.com":
 		g.serveToken(recorder, request)

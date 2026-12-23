@@ -16,12 +16,16 @@ type DriveConnection struct {
 	RefreshToken    []byte
 	NeedsReconnect  bool
 	LastBackupAt    *time.Time
+	AutoBackup      bool
+	NextBackupAt    time.Time
+	BackupProblem   *string
 }
 
 // ErrDriveConnectionNotFound is returned when the account has no linked Drive.
 var ErrDriveConnectionNotFound = errors.New("drive connection not found")
 
-const driveConnectionColumns = `user_id::text, google_account_id, email, refresh_token, needs_reconnect, last_backup_at`
+const driveConnectionColumns = `user_id::text, google_account_id, email, refresh_token, needs_reconnect, last_backup_at,
+	auto_backup, next_backup_at, backup_problem`
 
 func scanDriveConnection(row pgx.Row) (*DriveConnection, error) {
 	var connection DriveConnection
@@ -32,6 +36,9 @@ func scanDriveConnection(row pgx.Row) (*DriveConnection, error) {
 		&connection.RefreshToken,
 		&connection.NeedsReconnect,
 		&connection.LastBackupAt,
+		&connection.AutoBackup,
+		&connection.NextBackupAt,
+		&connection.BackupProblem,
 	)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, ErrDriveConnectionNotFound
@@ -54,8 +61,9 @@ func GetDriveConnection(ctx context.Context, userID string) (*DriveConnection, e
 }
 
 // SaveDriveConnection links a Drive to the account, replacing the previous one.
-// The last backup date is kept only when it is the same Google account.
-func SaveDriveConnection(ctx context.Context, connection *DriveConnection) error {
+// The last backup date is kept only when it is the same Google account; with
+// another one, the next automatic backup is due at once.
+func SaveDriveConnection(ctx context.Context, connection *DriveConnection, backupInterval time.Duration) error {
 	conn, err := GetConn(ctx)
 	if err != nil {
 		return err
@@ -72,8 +80,15 @@ func SaveDriveConnection(ctx context.Context, connection *DriveConnection) error
 			needs_reconnect = FALSE,
 			last_backup_at = CASE
 				WHEN current.google_account_id = EXCLUDED.google_account_id THEN current.last_backup_at
-			END`,
-		connection.UserID, connection.GoogleAccountID, connection.Email, connection.RefreshToken,
+			END,
+			next_backup_at = CASE
+				WHEN current.google_account_id = EXCLUDED.google_account_id AND current.last_backup_at IS NOT NULL
+				THEN current.last_backup_at + $5::interval
+				ELSE now()
+			END,
+			failed_attempts = 0,
+			backup_problem = NULL`,
+		connection.UserID, connection.GoogleAccountID, connection.Email, connection.RefreshToken, backupInterval,
 	)
 	return err
 }
@@ -112,9 +127,94 @@ func MarkDriveNeedsReconnect(ctx context.Context, connection *DriveConnection) e
 		connection.UserID, connection.RefreshToken)
 }
 
-func SetDriveLastBackup(ctx context.Context, userID string, at time.Time) error {
+// SetDriveLastBackup records a saved backup, which also settles earlier failures.
+func SetDriveLastBackup(ctx context.Context, userID string, at time.Time, next time.Time) error {
 	return execDriveConnection(ctx,
-		`UPDATE google_drive_connections SET last_backup_at = $2 WHERE user_id = $1`, userID, at)
+		`UPDATE google_drive_connections
+		 SET last_backup_at = $2, next_backup_at = $3, failed_attempts = 0, backup_problem = NULL
+		 WHERE user_id = $1`, userID, at, next)
+}
+
+func PostponeDriveBackup(ctx context.Context, userID string, next time.Time) error {
+	return execDriveConnection(ctx,
+		`UPDATE google_drive_connections SET next_backup_at = $2, failed_attempts = 0 WHERE user_id = $1`, userID, next)
+}
+
+func SetDriveAutoBackup(ctx context.Context, userID string, enabled bool, backupInterval time.Duration) error {
+	conn, err := GetConn(ctx)
+	if err != nil {
+		return err
+	}
+	defer conn.Release()
+
+	updated, err := conn.Exec(ctx,
+		`UPDATE google_drive_connections
+		 SET auto_backup = $2,
+			next_backup_at = COALESCE(last_backup_at + $3::interval, now()),
+			failed_attempts = 0,
+			backup_problem = NULL
+		 WHERE user_id = $1`, userID, enabled, backupInterval)
+	if err == nil && updated.RowsAffected() == 0 {
+		return ErrDriveConnectionNotFound
+	}
+	return err
+}
+
+// ClaimDueDriveBackup picks an account whose automatic backup is due and moves
+// it to the retry time, so another server skips it and a crash only delays it.
+// Returns ErrDriveConnectionNotFound when nothing is due.
+func ClaimDueDriveBackup(ctx context.Context, retryAfter time.Duration) (string, error) {
+	conn, err := GetConn(ctx)
+	if err != nil {
+		return "", err
+	}
+	defer conn.Release()
+
+	var userID string
+	err = conn.QueryRow(ctx,
+		`UPDATE google_drive_connections SET next_backup_at = now() + $1::interval
+		 WHERE user_id = (
+			SELECT user_id FROM google_drive_connections
+			WHERE auto_backup AND NOT needs_reconnect AND next_backup_at <= now()
+			ORDER BY next_backup_at
+			LIMIT 1
+			FOR UPDATE SKIP LOCKED
+		 )
+		 RETURNING user_id::text`, retryAfter).Scan(&userID)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return "", ErrDriveConnectionNotFound
+	}
+	return userID, err
+}
+
+// RecordDriveFailure counts a failed automatic backup and keeps the problem from
+// the given attempt on. It reports true only the first time, when the user has
+// to be told.
+func RecordDriveFailure(ctx context.Context, userID string, problem string, fromAttempt int) (bool, error) {
+	conn, err := GetConn(ctx)
+	if err != nil {
+		return false, err
+	}
+	defer conn.Release()
+
+	var isNew bool
+	err = conn.QueryRow(ctx,
+		`WITH previous AS (
+			SELECT user_id, backup_problem FROM google_drive_connections WHERE user_id = $1 FOR UPDATE
+		 )
+		 UPDATE google_drive_connections AS current
+		 SET failed_attempts = current.failed_attempts + 1,
+			backup_problem = CASE
+				WHEN current.failed_attempts + 1 >= $3 THEN $2 ELSE current.backup_problem
+			END
+		 FROM previous
+		 WHERE current.user_id = previous.user_id
+		 RETURNING previous.backup_problem IS NULL AND current.backup_problem IS NOT NULL`,
+		userID, problem, fromAttempt).Scan(&isNew)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return false, nil
+	}
+	return isNew, err
 }
 
 func execDriveConnection(ctx context.Context, query string, args ...any) error {

@@ -4,7 +4,7 @@ import { CloudUpload, History, Link2, Loader2, Unlink } from "lucide-react";
 import type { ReviewedBackup } from "@/components/profile/RestoreDialog";
 import { Chip } from "@/components/system/Chip";
 import { ConfirmDialog } from "@/components/system/ConfirmDialog";
-import { FormSection } from "@/components/system/Field";
+import { FormSection, SwitchField } from "@/components/system/Field";
 import { FormError } from "@/components/system/FormError";
 import { SystemDialog } from "@/components/system/SystemDialog";
 import { Button } from "@/components/ui/button";
@@ -15,9 +15,17 @@ import {
     getDriveStatusOpts,
     useCreateDriveBackup,
     useDisconnectDrive,
+    useSetAutoBackup,
     useStartDriveSignIn,
 } from "@/queries/drive";
 import type { DriveStatus } from "@/types/backup";
+
+const problemText: Record<NonNullable<DriveStatus["problem"]>, string> = {
+    drive_full:
+        "Tu Google Drive no tiene espacio, así que el respaldo automático no se pudo guardar. Libera un poco; se intentará de nuevo.",
+    unavailable:
+        "Google Drive no responde desde hace varias horas, así que el respaldo automático está pendiente. Se seguirá intentando.",
+};
 
 interface DriveSectionProps {
     onReview: (reviewed: ReviewedBackup) => void;
@@ -91,6 +99,10 @@ function ConnectedDrive({ status, onReview }: DriveSectionProps & { status: Driv
             {status.needs_reconnect ? (
                 <FormError message="Se perdió el acceso a tu Google Drive. Vuelve a conectarlo para seguir guardando respaldos." />
             ) : null}
+            {status.problem && !status.needs_reconnect ? (
+                <FormError message={problemText[status.problem]} />
+            ) : null}
+            {status.needs_reconnect ? null : <AutoBackupSwitch status={status} />}
             <div className="flex flex-wrap gap-2">
                 {status.needs_reconnect ? (
                     <SignInButton label="Reconectar" />
@@ -157,6 +169,30 @@ function ConnectedDrive({ status, onReview }: DriveSectionProps & { status: Driv
             />
         </>
     );
+}
+
+function AutoBackupSwitch({ status }: { status: DriveStatus }) {
+    const setAutoBackup = useSetAutoBackup();
+    const isOn = setAutoBackup.isPending ? setAutoBackup.variables : status.auto_backup;
+
+    return (
+        <SwitchField
+            checked={isOn}
+            hint={autoBackupHint(isOn, status.next_backup_at)}
+            label="Respaldo automático"
+            onChange={(enabled) => setAutoBackup.mutate(enabled)}
+        />
+    );
+}
+
+function autoBackupHint(isOn: boolean, nextBackupAt: string | null) {
+    if (!isOn) {
+        return "Guarda uno cada semana, aunque no abras la app.";
+    }
+    if (!nextBackupAt || new Date(nextBackupAt) <= new Date()) {
+        return "Cada semana. El próximo se guarda en unos minutos.";
+    }
+    return `Cada semana. Próximo: ${formatMoment(nextBackupAt)}`;
 }
 
 function DriveBackupList({ onReview }: DriveSectionProps) {
