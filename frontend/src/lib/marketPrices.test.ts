@@ -49,17 +49,18 @@ describe("rankStores", () => {
     });
 });
 
-it("compares the last two purchases, not prices that were only seen", () => {
+it("measures the latest change within one store, without offers", () => {
     const history = [
-        price("A", 9000, { kind: "price_check" }),
-        price("A", 2100, { ticket_id: "t2" }),
-        price("A", 4200, { ticket_id: "t2", size: 2000 }),
-        price("A", 2000, { ticket_id: "t1", date: "2026-11-01" }),
+        price("B", 9000),
+        price("A", 1000, { is_offer: true }),
+        price("A", 2100),
+        price("A", 4200, { size: 2000 }),
+        price("A", 2000, { date: "2026-11-01" }),
     ];
     const change = lastPriceChange(history, "ml")!;
-    expect(change.previous.ticket_id).toBe("t1");
+    expect([change.last.total_cents, change.previous.total_cents]).toEqual([2100, 2000]);
     expect(formatChange(change.ratio)).toBe("+5%");
-    expect(lastPriceChange(history.slice(0, 3), "ml")).toBeNull();
+    expect(lastPriceChange(history.slice(0, 4), "ml")).toBeNull();
     expect(formatChange(-0.032)).toBe("−3.2%");
     expect(formatChange(0.0001)).toBe("Sin cambio");
 });

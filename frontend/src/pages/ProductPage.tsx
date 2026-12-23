@@ -107,8 +107,8 @@ function Summary({
                     [
                         "Cambio",
                         change
-                            ? `${formatChange(change.ratio)} desde el ${formatDate(change.previous.date)}`
-                            : "Falta otra compra",
+                            ? `${formatChange(change.ratio)} en ${change.last.store_name} desde el ${formatDate(change.previous.date)}`
+                            : "Falta otro precio de la misma tienda",
                     ],
                     ["Más bajo", `${formatMoney(unitPrice(lowest, unit))} · ${lowest.store_name}`],
                     ["Precios guardados", String(history.length)],

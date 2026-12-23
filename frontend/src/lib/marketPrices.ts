@@ -43,15 +43,21 @@ export interface PriceChange {
     ratio: number;
 }
 
-/** How the last purchase compares with the one before it. `history` is newest first. */
+/**
+ * The latest change of a regular price within one store: another store or an
+ * offer would say nothing about prices going up. `history` is newest first.
+ */
 export function lastPriceChange(history: ProductPrice[], unit: ProductUnit): PriceChange | null {
-    const purchases = history.filter(({ kind }) => kind === "purchase");
-    const last = purchases[0];
-    const previous = purchases.find(({ ticket_id }) => ticket_id !== last?.ticket_id);
-    if (!last || !previous) {
-        return null;
+    const regular = history.filter(({ is_offer }) => !is_offer);
+    for (const [index, last] of regular.entries()) {
+        const previous = regular
+            .slice(index + 1)
+            .find(({ store_id, date }) => store_id === last.store_id && date < last.date);
+        if (previous) {
+            return { last, previous, ratio: unitPrice(last, unit) / unitPrice(previous, unit) - 1 };
+        }
     }
-    return { last, previous, ratio: unitPrice(last, unit) / unitPrice(previous, unit) - 1 };
+    return null;
 }
 
 /** "+5.2%", "−3%" or "Sin cambio" */
