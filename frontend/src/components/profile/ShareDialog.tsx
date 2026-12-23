@@ -70,7 +70,7 @@ function ShareForm({ onClose }: { onClose: () => void }) {
                         autoComplete="off"
                         className={fieldClass}
                         onChange={(event) => setQuery(event.target.value)}
-                        placeholder="Usuario, nombre o correo"
+                        placeholder="Usuario, nombre o correo completo"
                         type="search"
                         value={query}
                     />

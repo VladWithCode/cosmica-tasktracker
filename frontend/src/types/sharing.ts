@@ -11,10 +11,8 @@ export interface SharingGrant {
     can_ping: boolean;
     owner_username?: string;
     owner_fullname?: string;
-    owner_email?: string;
     grantee_username?: string;
     grantee_fullname?: string;
-    grantee_email?: string;
     created_at: string;
     updated_at: string;
     revoked_at?: string | null;
@@ -24,7 +22,6 @@ export interface SharingUser {
     id: string;
     username: string;
     fullname: string;
-    email?: string;
 }
 
 export interface CreateSharingGrantInput {
