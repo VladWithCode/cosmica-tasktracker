@@ -63,7 +63,8 @@ func TestDeleteOwnAccount(t *testing.T) {
 	}
 	for _, reference := range []string{
 		"schedule_tasks.user_id", "schedule_tasks.created_by", "tasks.user_id", "task_completions.user_id",
-		"notes.user_id", "refresh_tokens.user_id", "push_subscriptions.user_id", "google_drive_connections.user_id",
+		"notes.user_id", "stores.user_id", "products.user_id", "tickets.user_id", "ticket_items.user_id",
+		"refresh_tokens.user_id", "push_subscriptions.user_id", "google_drive_connections.user_id",
 		"task_access_grants.owner_user_id", "task_access_grants.grantee_user_id",
 		"sharing_invitations.owner_user_id", "sharing_invitations.grantee_user_id", "users.id",
 	} {

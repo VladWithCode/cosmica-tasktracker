@@ -8,7 +8,10 @@ const labelClass = "text-sm font-semibold text-foreground";
 
 export const fieldClass = "h-11 rounded-sm";
 
-interface FieldControlProps {
+export const selectClass =
+    "h-11 w-full rounded-sm border border-input bg-card px-3 text-base outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 aria-invalid:border-destructive md:text-sm";
+
+export interface FieldControlProps {
     id: string;
     "aria-describedby": string | undefined;
     "aria-invalid": boolean;

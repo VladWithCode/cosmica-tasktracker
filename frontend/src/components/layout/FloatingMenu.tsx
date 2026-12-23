@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
-import { ListPlus, Plus, StickyNote, type LucideIcon } from "lucide-react";
+import { ListPlus, Plus, ReceiptText, StickyNote, type LucideIcon } from "lucide-react";
 import { primaryNav } from "@/components/layout/navigation";
 import { QuickNoteDialog } from "@/components/notes/QuickNoteDialog";
 import {
@@ -16,7 +16,7 @@ import { todayDateString } from "@/lib/date";
 import { cn } from "@/lib/utils";
 import { useOwnerAccess } from "@/queries/owner";
 
-const CREATE_COUNT = 2;
+const CREATE_COUNT = 3;
 const STAGGER_MS = 22;
 
 const itemClass =
@@ -28,7 +28,7 @@ function itemDelay(distanceFromButton: number) {
 }
 
 /**
- * The main menu. On phones it holds the six screens and the create actions.
+ * The main menu. On phones it holds the main screens and the create actions.
  * From `md` up the sidebar has the screens, so only the create actions stay.
  */
 export function FloatingMenu() {
@@ -96,7 +96,7 @@ export function FloatingMenu() {
                         <DropdownMenuItem
                             className={itemClass}
                             onSelect={openNewTask}
-                            style={itemDelay(1)}
+                            style={itemDelay(2)}
                         >
                             <ItemContent
                                 icon={ListPlus}
@@ -111,9 +111,18 @@ export function FloatingMenu() {
                         <DropdownMenuItem
                             className={itemClass}
                             onSelect={() => setQuickNoteOpen(true)}
-                            style={itemDelay(0)}
+                            style={itemDelay(1)}
                         >
                             <ItemContent icon={StickyNote} isAction label="Nueva entrada" />
+                        </DropdownMenuItem>
+                        <DropdownMenuItem
+                            asChild
+                            className={itemClass}
+                            style={itemDelay(0)}
+                        >
+                            <Link to="/market/new">
+                                <ItemContent icon={ReceiptText} isAction label="Nueva compra" />
+                            </Link>
                         </DropdownMenuItem>
                     </DropdownMenuGroup>
                 </DropdownMenuContent>

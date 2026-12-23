@@ -33,7 +33,7 @@ export function AppShell({
             )}
         >
             <SideNav className="hidden md:flex" />
-            <div className="grid min-w-0 flex-1 grid-rows-[auto_1fr]">
+            <div className="grid min-w-0 flex-1 grid-cols-1 grid-rows-[auto_1fr]">
                 <TopAppBar
                     ownerSwitcher={ownerSwitcher}
                     showBackButton={showBackButton}

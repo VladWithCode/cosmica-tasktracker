@@ -8,6 +8,9 @@ export interface BackupResult {
     tasks: BackupCount;
     completions: BackupCount;
     notes: BackupCount;
+    stores: BackupCount;
+    products: BackupCount;
+    tickets: BackupCount;
 }
 
 export interface BackupReport {

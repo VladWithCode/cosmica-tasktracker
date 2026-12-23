@@ -8,11 +8,13 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"reflect"
+	"sort"
 	"strings"
 	"testing"
 	"time"
 
 	"github.com/gin-gonic/gin"
+	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 	"github.com/vladwithcode/tasktracker/internal/backup"
 	"github.com/vladwithcode/tasktracker/internal/db"
@@ -103,7 +105,8 @@ func sendBackup(t *testing.T, router *gin.Engine, action string, content []byte,
 }
 
 // seedBackupAccount creates a daily routine with three past days (two of them
-// completed), a paused weekly routine and two notes.
+// completed), a paused weekly routine, two notes, and two tickets of one store
+// with two products.
 func seedBackupAccount(t *testing.T, router *gin.Engine, cookie *http.Cookie, userID string) {
 	t.Helper()
 	daily := createRouteSchedule(t, router, cookie, "Backup daily", "09:00", "10:30").Data.Schedule.ID
@@ -138,6 +141,12 @@ func seedBackupAccount(t *testing.T, router *gin.Engine, cookie *http.Cookie, us
 	execBackupSQL(t, `INSERT INTO notes (user_id, content, created_at, updated_at) VALUES
 		($1, 'Primera nota', now() - interval '10 days', now() - interval '9 days'),
 		($1, 'Segunda nota', now() - interval '5 days', now() - interval '5 days')`, userID)
+
+	saveTicket(t, router, cookie, uuid.NewString(), ticketPayload("Walmart", "2026-11-02",
+		newItem("Leche Lala", "ml", 2, 1500, 7800), newItem("Jitomate", "g", 1, 1340, 4409)))
+	check := ticketPayload("Walmart", "2026-12-03", newItem("Leche Lala", "ml", 1, 1000, 2650))
+	check["kind"] = "price_check"
+	saveTicket(t, router, cookie, uuid.NewString(), check)
 }
 
 func backupMetrics(t *testing.T, router *gin.Engine, cookie *http.Cookie) string {
@@ -175,6 +184,21 @@ func withoutBackupIDs(data db.BackupData) db.BackupData {
 	for i := range data.Notes {
 		rename("note", i, &data.Notes[i].ID)
 	}
+	for i := range data.Stores {
+		rename("store", i, &data.Stores[i].ID)
+	}
+	sort.Slice(data.Products, func(i, j int) bool { return data.Products[i].Name < data.Products[j].Name })
+	for i := range data.Products {
+		rename("product", i, &data.Products[i].ID)
+	}
+	for i := range data.Tickets {
+		ticket := &data.Tickets[i]
+		rename("ticket", i, &ticket.ID)
+		ticket.StoreID = names[ticket.StoreID]
+		for j := range ticket.Items {
+			ticket.Items[j].ProductID = names[ticket.Items[j].ProductID]
+		}
+	}
 	return data
 }
 
@@ -188,12 +212,13 @@ func TestBackupMovesEverythingToAnotherAccount(t *testing.T) {
 	want := db.BackupRestoreResult{
 		Schedules: db.BackupCount{New: 2}, Tasks: db.BackupCount{New: 3},
 		Completions: db.BackupCount{New: 2}, Notes: db.BackupCount{New: 2},
+		Stores: db.BackupCount{New: 1}, Products: db.BackupCount{New: 2}, Tickets: db.BackupCount{New: 2},
 	}
 
 	if got := sendBackup(t, router, "preview", content, target); got != want {
 		t.Fatalf("preview = %+v, want %+v", got, want)
 	}
-	if after := decodeBackup(t, exportBackup(t, router, target)); len(after.Schedules)+len(after.Tasks)+len(after.Notes) != 0 {
+	if after := decodeBackup(t, exportBackup(t, router, target)); !after.IsEmpty() {
 		t.Fatalf("preview saved data: %+v", after.BackupData)
 	}
 
@@ -218,6 +243,7 @@ func TestBackupMovesEverythingToAnotherAccount(t *testing.T) {
 	again := db.BackupRestoreResult{
 		Schedules: db.BackupCount{Existing: 2}, Tasks: db.BackupCount{Existing: 3},
 		Completions: db.BackupCount{Existing: 2}, Notes: db.BackupCount{Existing: 2},
+		Stores: db.BackupCount{Existing: 1}, Products: db.BackupCount{Existing: 2}, Tickets: db.BackupCount{Existing: 2},
 	}
 	if got := sendBackup(t, router, "restore", content, target); got != again {
 		t.Fatalf("second restore = %+v, want %+v", got, again)
@@ -350,6 +376,10 @@ func TestBackupKnowsEveryColumn(t *testing.T) {
 		},
 		"task_completions": {row: db.BackupCompletion{}, notSaved: []string{"user_id"}},
 		"notes":            {row: db.BackupNote{}, notSaved: []string{"user_id"}},
+		"stores":           {row: db.BackupStore{}, notSaved: []string{"user_id"}},
+		"products":         {row: db.BackupProduct{}, notSaved: []string{"user_id"}},
+		"tickets":          {row: db.BackupTicket{}, notSaved: []string{"user_id"}},
+		"ticket_items":     {row: db.BackupTicketItem{}, notSaved: []string{"user_id", "ticket_id", "position"}},
 	}
 
 	conn, err := db.GetConn(context.Background())

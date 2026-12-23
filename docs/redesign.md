@@ -315,6 +315,7 @@ semanales").
 | Itinerario | `/agenda` | Agenda | `CalendarDays` |
 | Bitácora | `/notes` | Notas | `NotebookPen` |
 | Habilidades | `/schedules` | Rutinas | `Repeat` |
+| Mercado | `/market` | (new) | `ShoppingCart` |
 | Estado | `/stats` | Estadísticas | `ChartColumn` |
 | Personaje | `/character` | (new) | `PersonStanding` |
 
@@ -431,6 +432,8 @@ Glossary (use these words everywhere, one term per concept):
 | Note | Entrada de bitácora |
 | Notes | Bitácora |
 | Agenda | Itinerario |
+| Purchases and prices | Mercado |
+| Purchase, or prices seen without buying | Ticket |
 | Stats | Estado |
 | 3D character and its sheet | Personaje |
 | Character skill (not a routine) | Talento |

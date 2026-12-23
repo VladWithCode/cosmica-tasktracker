@@ -3,7 +3,7 @@ import { useNavigate } from "@tanstack/react-router";
 import { primaryNav } from "@/components/layout/navigation";
 import { useOpenNewTask } from "@/hooks/useOpenNewTask";
 
-/** Ctrl/Cmd+K creates a task and Ctrl/Cmd+1 to 6 open the main screens. */
+/** Ctrl/Cmd+K creates a task and Ctrl/Cmd+1 to 7 open the main screens. */
 export function useShortcuts() {
     const navigate = useNavigate();
     const openNewTask = useOpenNewTask();

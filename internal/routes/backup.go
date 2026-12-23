@@ -22,8 +22,8 @@ func registerBackupRoutes(router *gin.RouterGroup) {
 	router.POST("/backup/restore", RestoreBackup)
 }
 
-// ExportBackup downloads the authenticated user's routines, task history and
-// notes as a gzipped JSON file.
+// ExportBackup downloads the authenticated user's routines, task history, notes
+// and purchases as a gzipped JSON file.
 func ExportBackup(c *gin.Context) {
 	authData, err := auth.GetAuth(c)
 	if err != nil {

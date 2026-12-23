@@ -39,6 +39,7 @@ func NewRouter() *gin.Engine {
 	registerTaskRoutes(apiRoutes)
 	registerNotificationRoutes(apiRoutes)
 	registerNotesRoutes(apiRoutes)
+	registerMarketRoutes(apiRoutes)
 	registerBackupRoutes(apiRoutes)
 	registerDriveRoutes(apiRoutes)
 	registerCharacterRoutes(apiRoutes)
