@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { KeyRound, Loader2, LogOut, PersonStanding, Trash2 } from "lucide-react";
+import { LegalLinks } from "@/components/layout/LegalLinks";
 import { AlliesWindow } from "@/components/profile/AlliesWindow";
 import { DeleteAccountForm, PasswordForm, ProfileForm } from "@/components/profile/AccountForms";
 import { BackupWindow } from "@/components/profile/BackupWindow";
@@ -68,6 +69,7 @@ export function ProfilePage() {
                 )}
                 Desconectar
             </Button>
+            <LegalLinks />
         </main>
     );
 }

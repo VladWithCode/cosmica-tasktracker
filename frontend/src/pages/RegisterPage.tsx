@@ -11,6 +11,8 @@ import { setServerErrors } from "@/lib/formErrors";
 import { registerSchema, type RegisterValues } from "@/lib/schemas/account";
 import { useRegister } from "@/queries/auth";
 
+const legalLinkClass = "font-semibold text-primary-text underline underline-offset-4";
+
 export function RegisterPage() {
     const createAccount = useRegister();
     const form = useForm<RegisterValues>({
@@ -113,6 +115,17 @@ export function RegisterPage() {
                         />
                     )}
                 </Field>
+                <p className="text-sm text-muted-foreground">
+                    Al crear tu cuenta aceptas los{" "}
+                    <a className={legalLinkClass} href="/terms.html" target="_blank">
+                        términos del servicio
+                    </a>{" "}
+                    y el{" "}
+                    <a className={legalLinkClass} href="/privacy.html" target="_blank">
+                        aviso de privacidad
+                    </a>
+                    .
+                </p>
                 <SubmitButton className="w-full" pending={createAccount.isPending}>
                     Despertar
                 </SubmitButton>
