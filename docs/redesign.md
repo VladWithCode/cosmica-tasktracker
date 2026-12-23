@@ -467,6 +467,7 @@ Copy table (extend per screen during implementation):
 | Notifications | `[ MENSAJES DEL SISTEMA ]` |
 | Sharing settings | `[ ALIADOS ]` · "Comparte tus misiones" |
 | Backup | `[ RESPALDO ]` · "Guarda o recupera tus rutinas, notas e historial" |
+| Drive backups | `[ RESPALDOS EN DRIVE ]` · "Respaldar ahora" / "Ver respaldos" / "Reconectar" |
 | Shared user view | `[ ALIADO: <nombre> ]` |
 | Today view toggle | "Lista" / "Línea de tiempo" |
 | Login | `[ ACCESO AL SISTEMA ]` · submit "Entrar" |

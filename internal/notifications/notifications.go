@@ -64,7 +64,13 @@ type NotificationPayload struct {
 	TaskID             string               `json:"taskId,omitempty"`
 	Data               map[string]string    `json:"data,omitempty"`
 	Actions            []NotificationAction `json:"actions,omitempty"`
+
+	// TTL is how many seconds the push service keeps the message for a device
+	// that is offline. Zero uses the default, meant for reminders about right now.
+	TTL int `json:"-"`
 }
+
+const defaultTTL = 30
 
 type NotificationAction struct {
 	Action string `json:"action"`
@@ -99,12 +105,17 @@ func SendNotificationWithConfig(subscription *db.PushSubscription, payload *Noti
 		},
 	}
 
+	ttl := payload.TTL
+	if ttl == 0 {
+		ttl = defaultTTL
+	}
+
 	// Send notification
 	resp, err := webpush.SendNotification(payloadJSON, s, &webpush.Options{
 		Subscriber:      config.Subject,
 		VAPIDPublicKey:  config.PublicKey,
 		VAPIDPrivateKey: config.PrivateKey,
-		TTL:             30,
+		TTL:             ttl,
 		Urgency:         webpush.UrgencyHigh,
 	})
 

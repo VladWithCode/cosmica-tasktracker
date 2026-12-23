@@ -2,7 +2,8 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { apiDownload, apiRequest } from "@/lib/api";
 import { saveFile } from "@/lib/saveFile";
-import type { BackupReport } from "@/types/backup";
+import { getDriveStatusOpts } from "@/queries/drive";
+import type { BackupReport, BackupSource } from "@/types/backup";
 
 export function useDownloadBackup() {
     return useMutation({
@@ -17,30 +18,51 @@ export function useDownloadBackup() {
 }
 
 export function usePreviewBackup() {
+    const onError = useBackupError();
     return useMutation({
-        mutationFn: (file: File) =>
-            sendBackup("/api/v1/backup/preview", file, "No se pudo revisar el respaldo."),
-        onError: (error) => toast.error(error.message),
+        mutationFn: (source: BackupSource) =>
+            sendBackup("preview", source, "No se pudo revisar el respaldo."),
+        onError,
     });
 }
 
 export function useRestoreBackup() {
     const queryClient = useQueryClient();
+    const onError = useBackupError();
     return useMutation({
-        mutationFn: (file: File) =>
-            sendBackup("/api/v1/backup/restore", file, "No se pudo restaurar el respaldo."),
+        mutationFn: (source: BackupSource) =>
+            sendBackup("restore", source, "No se pudo restaurar el respaldo."),
         onSuccess: () => {
             toast.success("Respaldo restaurado.");
             void queryClient.invalidateQueries();
         },
-        onError: (error) => toast.error(error.message),
+        onError,
     });
 }
 
-async function sendBackup(path: string, file: File, fallback: string): Promise<BackupReport> {
+/** A failed read from Drive may mean that the access was lost, so its status is asked again. */
+function useBackupError() {
+    const queryClient = useQueryClient();
+    return (error: Error, source: BackupSource) => {
+        toast.error(error.message);
+        if (!(source instanceof File)) {
+            void queryClient.invalidateQueries({ queryKey: getDriveStatusOpts.queryKey });
+        }
+    };
+}
+
+async function sendBackup(
+    action: "preview" | "restore",
+    source: BackupSource,
+    fallback: string,
+): Promise<BackupReport> {
+    const isFile = source instanceof File;
+    const path = isFile
+        ? `/api/v1/backup/${action}`
+        : `/api/v1/backup/drive/backups/${encodeURIComponent(source.driveId)}/${action}`;
     const { exported_at, result } = await apiRequest<BackupReport>(path, {
         method: "POST",
-        body: file,
+        body: isFile ? source : undefined,
         fallback,
     });
     if (!exported_at || !result) {

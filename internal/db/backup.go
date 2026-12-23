@@ -95,6 +95,10 @@ type BackupData struct {
 	Notes       []BackupNote       `json:"notes"`
 }
 
+func (data *BackupData) IsEmpty() bool {
+	return len(data.Schedules)+len(data.Tasks)+len(data.Completions)+len(data.Notes) == 0
+}
+
 type BackupCount struct {
 	New      int `json:"new"`
 	Existing int `json:"existing"`

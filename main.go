@@ -11,6 +11,7 @@ import (
 	"github.com/joho/godotenv"
 	"github.com/vladwithcode/tasktracker/internal/auth"
 	"github.com/vladwithcode/tasktracker/internal/db"
+	"github.com/vladwithcode/tasktracker/internal/drive"
 	"github.com/vladwithcode/tasktracker/internal/notifications"
 	"github.com/vladwithcode/tasktracker/internal/routes"
 	tasksvc "github.com/vladwithcode/tasktracker/internal/tasks"
@@ -50,6 +51,8 @@ func main() {
 	} else {
 		log.Println("scheduled task generator disabled by ENABLE_TASK_GENERATOR")
 	}
+
+	go drive.StartScheduler(globalCtx)
 
 	router := routes.NewRouter()
 	port := os.Getenv("PORT")
