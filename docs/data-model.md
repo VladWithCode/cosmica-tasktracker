@@ -56,7 +56,15 @@ Other canonical task fields added for the domain model:
 - `count`
 - `notes`
 
-The table has database triggers that reject `UPDATE` and `DELETE`, so completed task history is immutable.
+The table has database triggers that reject `UPDATE` and `DELETE`, so completed task history is immutable. The only exception is deleting the whole account.
+
+## Deleting an account
+
+`DeleteUser` in `internal/db/user.go` removes the account and everything it owns in one transaction. It names the account in `app.deleted_user`, which lets the trigger above delete that account's completions and no others.
+
+- Routines that the account created for other people stay with them; `created_by` changes to their owner.
+- A new table that points to `users` needs `ON DELETE CASCADE`, or a step in `DeleteUser`. `TestDeleteUserCoversEveryReference` fails otherwise.
+- The last superadmin cannot be deleted.
 
 ## `character_models`
 

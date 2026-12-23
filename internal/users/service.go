@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"errors"
+	"log"
 	"strings"
 
 	"github.com/google/uuid"
@@ -11,11 +12,16 @@ import (
 	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/vladwithcode/tasktracker/internal/auth"
 	"github.com/vladwithcode/tasktracker/internal/db"
+	"github.com/vladwithcode/tasktracker/internal/drive"
 )
 
 var (
 	ErrForbidden = errors.New("user access forbidden")
 	ErrNotFound  = errors.New("user not found")
+	// ErrWrongPassword is returned when the password that confirms a deletion does not match.
+	ErrWrongPassword = errors.New("wrong password")
+	// ErrLastSuperAdmin protects the only account that can manage the others.
+	ErrLastSuperAdmin = errors.New("last superadmin cannot be deleted")
 )
 
 type Profile struct {
@@ -108,11 +114,46 @@ func (s *Service) DeleteUser(ctx context.Context, authData *auth.Auth, userID st
 		return false, ErrForbidden
 	}
 
-	if err := s.repo.Delete(ctx, userID); err != nil {
+	if err := s.deleteAccount(ctx, userID); err != nil {
 		return false, err
 	}
 
 	return isSameUser, nil
+}
+
+// DeleteOwnAccount deletes the signed-in account once its password is confirmed.
+func (s *Service) DeleteOwnAccount(ctx context.Context, userID string, password string) error {
+	user, err := s.repo.GetByID(ctx, userID)
+	if err != nil {
+		return normalizeNotFound(err)
+	}
+	if err := user.ValidatePass(password); err != nil {
+		return ErrWrongPassword
+	}
+	return s.deleteAccount(ctx, userID)
+}
+
+func (s *Service) deleteAccount(ctx context.Context, userID string) error {
+	isLast, err := s.repo.IsLastSuperAdmin(ctx, userID)
+	if err != nil {
+		return err
+	}
+	if isLast {
+		return ErrLastSuperAdmin
+	}
+
+	// Read first: the connection is deleted with the account.
+	connection, err := db.GetDriveConnection(ctx, userID)
+	if err != nil && !errors.Is(err, db.ErrDriveConnectionNotFound) {
+		log.Printf("failed to read drive connection of deleted user: %v", err)
+	}
+	if err := s.repo.Delete(ctx, userID); err != nil {
+		return err
+	}
+	if connection != nil {
+		drive.ForgetAccount(ctx, connection)
+	}
+	return nil
 }
 
 func profileFromUser(user *db.User) *Profile {

@@ -210,6 +210,16 @@ func Disconnect(ctx context.Context, userID string) error {
 	return nil
 }
 
+// ForgetAccount gives the permission back to Google after an account was deleted
+// together with its connection.
+func ForgetAccount(ctx context.Context, connection *db.DriveConnection) {
+	cfg, err := loadConfig()
+	if err != nil {
+		return
+	}
+	cfg.revokeUnlessShared(ctx, connection)
+}
+
 // revokeUnlessShared gives the permission back to Google. Revoking ends every
 // token of that Google account, so it is skipped while another account uses it.
 // Failing is not an error: our copy of the token is already gone.
