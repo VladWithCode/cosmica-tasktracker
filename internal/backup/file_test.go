@@ -122,6 +122,18 @@ func TestDecodeAcceptsVersionOne(t *testing.T) {
 	}
 }
 
+func TestDecodeAcceptsNotesWithoutTitle(t *testing.T) {
+	content := `{"app":"cosmica-tasktracker","schema_version":2,"exported_at":"2026-12-22T10:00:00Z",
+		"notes":[{"id":"` + noteID + `","content":"Nota","created_at":"2026-12-22T10:00:00Z","updated_at":"2026-12-22T10:00:00Z"}]}`
+	file, err := Decode(strings.NewReader(content))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(file.Notes) != 1 || file.Notes[0].Title != "" || file.Notes[0].Content != "Nota" {
+		t.Fatalf("notes = %+v", file.Notes)
+	}
+}
+
 func TestDecodeLimitsDecompressedSize(t *testing.T) {
 	var content bytes.Buffer
 	compressed := gzip.NewWriter(&content)

@@ -83,6 +83,7 @@ type BackupCompletion struct {
 
 type BackupNote struct {
 	ID        string    `db:"id" json:"id"`
+	Title     string    `db:"title" json:"title"`
 	Content   string    `db:"content" json:"content"`
 	CreatedAt time.Time `db:"created_at" json:"created_at"`
 	UpdatedAt time.Time `db:"updated_at" json:"updated_at"`
@@ -260,7 +261,7 @@ func ExportBackupData(ctx context.Context, userID string) (*BackupData, error) {
 		ORDER BY c.completed_at, c.id`, userID); err != nil {
 		return nil, fmt.Errorf("export completions: %w", err)
 	}
-	if data.Notes, err = collectBackupRows[BackupNote](ctx, tx, `SELECT id, content, created_at, updated_at
+	if data.Notes, err = collectBackupRows[BackupNote](ctx, tx, `SELECT id, title, content, created_at, updated_at
 		FROM notes
 		WHERE user_id = $1
 		ORDER BY created_at, id`, userID); err != nil {
@@ -652,9 +653,9 @@ func restoreBackupNotes(ctx context.Context, tx pgx.Tx, userID string, notes []B
 		}
 		count.New++
 		batch.Queue(
-			`INSERT INTO notes (id, user_id, content, created_at, updated_at)
-			VALUES ($1, $2, $3, $4, $5)`,
-			target.id, userID, note.Content, note.CreatedAt, note.UpdatedAt,
+			`INSERT INTO notes (id, user_id, title, content, created_at, updated_at)
+			VALUES ($1, $2, $3, $4, $5, $6)`,
+			target.id, userID, note.Title, note.Content, note.CreatedAt, note.UpdatedAt,
 		)
 	}
 	return tx.SendBatch(ctx, batch).Close()

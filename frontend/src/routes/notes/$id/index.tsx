@@ -53,6 +53,9 @@ function NoteReader({ note }: { note: Note }) {
             subtitle={`${formatDayLong(toDateString(createdAt))} · ${formatClock(createdAt)}${isNoteEdited(note) ? " · editada" : ""}`}
             title="Entrada"
         >
+            {note.title ? (
+                <h3 className="mb-3 break-words text-lg font-semibold text-foreground">{note.title}</h3>
+            ) : null}
             <p className="whitespace-pre-wrap break-words text-base leading-relaxed text-foreground">
                 {note.content}
             </p>

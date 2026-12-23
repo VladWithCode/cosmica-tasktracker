@@ -25,11 +25,11 @@ function NoteEditRoute() {
                     <SystemWindow glow="md" subtitle="La fecha de la nota no cambia" title="Editar entrada">
                         <NoteForm
                             error={updateNote.error?.message}
-                            initialContent={note.content}
+                            initial={note}
                             onCancel={leave}
-                            onSubmit={(content) =>
+                            onSubmit={(input) =>
                                 updateNote.mutate(
-                                    { id, content },
+                                    { id, input },
                                     {
                                         onSuccess: () => {
                                             toast.success("Entrada actualizada.");

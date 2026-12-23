@@ -1,8 +1,11 @@
 package routes
 
 import (
+	"bytes"
 	"errors"
+	"fmt"
 	"log"
+	"net/http"
 	"strings"
 	"time"
 
@@ -11,15 +14,22 @@ import (
 	"github.com/vladwithcode/tasktracker/internal/auth"
 	"github.com/vladwithcode/tasktracker/internal/db"
 	"github.com/vladwithcode/tasktracker/internal/httpx"
+	"github.com/vladwithcode/tasktracker/internal/notes"
 )
 
-type noteContentRequest struct {
-	Content string `json:"content"`
+type noteRequest struct {
+	// Title is nil when the client does not send it, which an update takes as
+	// "leave it as it is".
+	Title   *string `json:"title"`
+	Content string  `json:"content"`
 }
+
+var noteTitleTooLongMessage = fmt.Sprintf("El título no puede tener más de %d caracteres", db.NoteTitleMaxLength)
 
 func registerNotesRoutes(router *gin.RouterGroup) {
 	router.GET("/notes", GetNotes)
 	router.GET("/notes/history", GetNotesHistory)
+	router.GET("/notes/export", ExportNotes)
 	router.GET("/notes/:id", GetNote)
 	router.POST("/notes", CreateNote)
 	router.PUT("/notes/:id", UpdateNote)
@@ -77,6 +87,80 @@ func GetNotesHistory(c *gin.Context) {
 	httpx.OK(c, gin.H{"history": history}, "Historial de notas obtenido")
 }
 
+// ExportNotes downloads the user's notes as a zip of text files.
+// Query: ?from=YYYY-MM-DD&to=YYYY-MM-DD, both days included. Without them, all
+// notes are exported.
+func ExportNotes(c *gin.Context) {
+	authData, err := auth.GetAuth(c)
+	if err != nil {
+		httpx.Unauthorized(c, "No autorizado")
+		return
+	}
+
+	from, to, err := parseExportRange(c)
+	if err != nil {
+		httpx.BadRequest(c, err.Error())
+		return
+	}
+
+	exported, err := db.GetNotesForExport(c.Request.Context(), authData.ID, from, to)
+	if err != nil {
+		log.Printf("notes: export error: %v", err)
+		httpx.ServerError(c, "Error al exportar notas")
+		return
+	}
+	if len(exported) == 0 {
+		message := "No tienes notas para exportar"
+		if from != nil {
+			message = "No hay notas para exportar en esas fechas"
+		}
+		httpx.NotFound(c, message)
+		return
+	}
+
+	var content bytes.Buffer
+	if err := notes.WriteArchive(&content, exported); err != nil {
+		log.Printf("notes: export archive error: %v", err)
+		httpx.ServerError(c, "Error al exportar notas")
+		return
+	}
+
+	c.Header("Content-Disposition", fmt.Sprintf(`attachment; filename="%s"`, exportFilename(from, to)))
+	c.Header("Cache-Control", "no-store")
+	c.Data(http.StatusOK, "application/zip", content.Bytes())
+}
+
+// parseExportRange returns nil dates when the request has none. Unlike
+// parseDateRange, it has no default and no maximum length.
+func parseExportRange(c *gin.Context) (*time.Time, *time.Time, error) {
+	fromValue, toValue := strings.TrimSpace(c.Query("from")), strings.TrimSpace(c.Query("to"))
+	if fromValue == "" && toValue == "" {
+		return nil, nil, nil
+	}
+	from, err := parseDateOnly(fromValue)
+	if err != nil {
+		return nil, nil, errors.New("Fecha inicial inválida")
+	}
+	to, err := parseDateOnly(toValue)
+	if err != nil {
+		return nil, nil, errors.New("Fecha final inválida")
+	}
+	if from.After(to) {
+		return nil, nil, errors.New("La fecha inicial no puede ser posterior a la fecha final")
+	}
+	return &from, &to, nil
+}
+
+func exportFilename(from *time.Time, to *time.Time) string {
+	if from == nil || to == nil {
+		return fmt.Sprintf("cosmica-notas-%s.zip", time.Now().Format(time.DateOnly))
+	}
+	if from.Equal(*to) {
+		return fmt.Sprintf("cosmica-notas-del-%s.zip", from.Format(time.DateOnly))
+	}
+	return fmt.Sprintf("cosmica-notas-%s-a-%s.zip", from.Format(time.DateOnly), to.Format(time.DateOnly))
+}
+
 // GetNote returns a single note owned by the authenticated user.
 func GetNote(c *gin.Context) {
 	authData, err := auth.GetAuth(c)
@@ -113,27 +197,34 @@ func CreateNote(c *gin.Context) {
 		return
 	}
 
-	var req noteContentRequest
+	var req noteRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
 		httpx.BadRequest(c, "Payload inválido")
 		return
 	}
 
-	note, err := db.CreateNote(c.Request.Context(), authData.ID, req.Content)
+	title := ""
+	if req.Title != nil {
+		title = *req.Title
+	}
+	note, err := db.CreateNote(c.Request.Context(), authData.ID, title, req.Content)
 	if err != nil {
-		if errors.Is(err, db.ErrNoteContentEmpty) {
+		switch {
+		case errors.Is(err, db.ErrNoteContentEmpty):
 			httpx.BadRequest(c, "El contenido no puede estar vacío")
-			return
+		case errors.Is(err, db.ErrNoteTitleTooLong):
+			httpx.BadRequest(c, noteTitleTooLongMessage)
+		default:
+			log.Printf("notes: create error: %v", err)
+			httpx.ServerError(c, "Error al crear nota")
 		}
-		log.Printf("notes: create error: %v", err)
-		httpx.ServerError(c, "Error al crear nota")
 		return
 	}
 
 	httpx.Created(c, gin.H{"note": note}, "Nota creada")
 }
 
-// UpdateNote updates the content of a note. Only the owner can update.
+// UpdateNote updates the title and content of a note. Only the owner can update.
 func UpdateNote(c *gin.Context) {
 	authData, err := auth.GetAuth(c)
 	if err != nil {
@@ -147,17 +238,19 @@ func UpdateNote(c *gin.Context) {
 		return
 	}
 
-	var req noteContentRequest
+	var req noteRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
 		httpx.BadRequest(c, "Payload inválido")
 		return
 	}
 
-	note, err := db.UpdateNote(c.Request.Context(), noteID, authData.ID, req.Content)
+	note, err := db.UpdateNote(c.Request.Context(), noteID, authData.ID, req.Title, req.Content)
 	if err != nil {
 		switch {
 		case errors.Is(err, db.ErrNoteContentEmpty):
 			httpx.BadRequest(c, "El contenido no puede estar vacío")
+		case errors.Is(err, db.ErrNoteTitleTooLong):
+			httpx.BadRequest(c, noteTitleTooLongMessage)
 		case errors.Is(err, db.ErrNoteNotFound):
 			httpx.NotFound(c, "Nota no encontrada")
 		default:

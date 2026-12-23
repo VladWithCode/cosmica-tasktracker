@@ -30,8 +30,8 @@ export function QuickNoteDialog({ open, onOpenChange, onCreated }: QuickNoteDial
             <NoteForm
                 error={createNote.error?.message}
                 onCancel={() => changeOpen(false)}
-                onSubmit={(content) =>
-                    createNote.mutate(content, {
+                onSubmit={(input) =>
+                    createNote.mutate(input, {
                         onSuccess: () => {
                             toast.success("Entrada guardada.");
                             onOpenChange(false);

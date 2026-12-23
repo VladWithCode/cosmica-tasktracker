@@ -1,7 +1,8 @@
+import { apiDownload } from "@/lib/api";
 import { apiFetch } from "@/lib/apiFetch";
 import type { ApiResponse } from "@/types/api";
 import { getApiError } from "@/types/api";
-import type { Note, NoteHistoryRange } from "@/types/note";
+import type { Note, NoteHistoryRange, NoteInput } from "@/types/note";
 
 interface NoteData {
     note: Note;
@@ -35,6 +36,12 @@ export async function getNotesHistory(range: { from: string; to: string }): Prom
     return data.data?.history ?? { from: range.from, to: range.to, days: [] };
 }
 
+/** A zip of text files, with the notes of every day when there is no range. */
+export function downloadNotes(range: { from: string; to: string } | null): Promise<File> {
+    const query = range ? `?${new URLSearchParams(range).toString()}` : "";
+    return apiDownload(`/api/v1/notes/export${query}`, { fallback: "No se pudieron exportar las notas." });
+}
+
 export async function getNote(id: string): Promise<Note> {
     const response = await apiFetch(`/api/v1/notes/${id}`, { credentials: "include" });
     const data = (await response.json()) as ApiResponse<NoteData>;
@@ -47,9 +54,9 @@ export async function getNote(id: string): Promise<Note> {
     return data.data.note;
 }
 
-export async function createNote(content: string): Promise<Note> {
+export async function createNote(input: NoteInput): Promise<Note> {
     const response = await apiFetch("/api/v1/notes", {
-        body: JSON.stringify({ content }),
+        body: JSON.stringify(input),
         credentials: "include",
         headers: { "Content-Type": "application/json" },
         method: "POST",
@@ -64,9 +71,9 @@ export async function createNote(content: string): Promise<Note> {
     return data.data.note;
 }
 
-export async function updateNote(id: string, content: string): Promise<Note> {
+export async function updateNote(id: string, input: NoteInput): Promise<Note> {
     const response = await apiFetch(`/api/v1/notes/${id}`, {
-        body: JSON.stringify({ content }),
+        body: JSON.stringify(input),
         credentials: "include",
         headers: { "Content-Type": "application/json" },
         method: "PUT",

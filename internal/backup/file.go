@@ -20,7 +20,7 @@ const (
 
 	// SchemaVersion must grow whenever a change to File stops older readers
 	// from restoring it correctly.
-	SchemaVersion = 2
+	SchemaVersion = 3
 
 	// MaxUploadBytes limits the file as received.
 	MaxUploadBytes = 10 << 20
