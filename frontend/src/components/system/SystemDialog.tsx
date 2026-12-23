@@ -31,13 +31,13 @@ export function SystemDialog({
         <Dialog onOpenChange={onOpenChange} open={open}>
             <DialogContent
                 className={cn(
-                    "hud-corners max-h-[85dvh] gap-0 overflow-y-auto rounded-sm bg-card p-0 shadow-glow-md",
+                    "hud-corners flex max-h-[85dvh] flex-col gap-0 rounded-sm bg-card p-0 shadow-glow-md",
                     isAlert
                         ? "border-destructive/60 [--glow:var(--destructive)] [--hud-corner:var(--destructive)]"
                         : "border-primary/50",
                 )}
             >
-                <DialogHeader className="border-b border-inherit bg-secondary/60 px-4 py-3 pr-12 text-left">
+                <DialogHeader className="shrink-0 border-b border-inherit bg-secondary/60 px-4 py-3 pr-12 text-left">
                     <DialogTitle
                         className={cn(
                             "text-glow font-display text-sm font-bold uppercase leading-normal tracking-[0.18em]",
@@ -50,7 +50,8 @@ export function SystemDialog({
                     </DialogTitle>
                     <DialogDescription>{description}</DialogDescription>
                 </DialogHeader>
-                <div className="p-4">{children}</div>
+                {/* The body scrolls, not the frame: the corners sit outside the frame and would overflow it. */}
+                <div className="min-h-0 overflow-y-auto p-4">{children}</div>
             </DialogContent>
         </Dialog>
     );
