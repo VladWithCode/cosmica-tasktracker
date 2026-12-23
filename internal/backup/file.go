@@ -20,7 +20,7 @@ const (
 
 	// SchemaVersion must grow whenever a change to File stops older readers
 	// from restoring it correctly.
-	SchemaVersion = 1
+	SchemaVersion = 2
 
 	// MaxUploadBytes limits the file as received.
 	MaxUploadBytes = 10 << 20
@@ -172,6 +172,71 @@ func (f *File) validate() error {
 		}
 		if note.CreatedAt.IsZero() || note.UpdatedAt.IsZero() {
 			return invalidf("note %d: missing date", i)
+		}
+	}
+	return f.validateMarket()
+}
+
+// Names, units and amounts are checked by the constraints of their tables.
+func (f *File) validateMarket() error {
+	storeIDs := make(map[string]bool, len(f.Stores))
+	for i := range f.Stores {
+		store := &f.Stores[i]
+		if err := registerID(storeIDs, &store.ID); err != nil {
+			return invalidf("store %d: %w", i, err)
+		}
+		if store.CreatedAt.IsZero() || store.UpdatedAt.IsZero() {
+			return invalidf("store %d: missing date", i)
+		}
+	}
+
+	productIDs := make(map[string]bool, len(f.Products))
+	for i := range f.Products {
+		product := &f.Products[i]
+		if err := registerID(productIDs, &product.ID); err != nil {
+			return invalidf("product %d: %w", i, err)
+		}
+		if product.CreatedAt.IsZero() || product.UpdatedAt.IsZero() {
+			return invalidf("product %d: missing date", i)
+		}
+	}
+
+	ticketIDs := make(map[string]bool, len(f.Tickets))
+	for i := range f.Tickets {
+		ticket := &f.Tickets[i]
+		if err := registerID(ticketIDs, &ticket.ID); err != nil {
+			return invalidf("ticket %d: %w", i, err)
+		}
+		if err := resolveReference(storeIDs, &ticket.StoreID); err != nil {
+			return invalidf("ticket %d store: %w", i, err)
+		}
+		if err := validateLayout(time.DateOnly, &ticket.Date); err != nil {
+			return invalidf("ticket %d: %w", i, err)
+		}
+		if ticket.CreatedAt.IsZero() || ticket.UpdatedAt.IsZero() {
+			return invalidf("ticket %d: missing date", i)
+		}
+		if len(ticket.Items) == 0 {
+			return invalidf("ticket %d: no products", i)
+		}
+		for j := range ticket.Items {
+			if err := resolveReference(productIDs, &ticket.Items[j].ProductID); err != nil {
+				return invalidf("ticket %d product %d: %w", i, j, err)
+			}
+		}
+	}
+
+	listed := make(map[string]bool, len(f.ShoppingList))
+	for i := range f.ShoppingList {
+		item := &f.ShoppingList[i]
+		if err := registerID(listed, &item.ProductID); err != nil {
+			return invalidf("shopping list %d: %w", i, err)
+		}
+		if err := resolveReference(productIDs, &item.ProductID); err != nil {
+			return invalidf("shopping list %d product: %w", i, err)
+		}
+		if item.CreatedAt.IsZero() {
+			return invalidf("shopping list %d: missing date", i)
 		}
 	}
 	return nil

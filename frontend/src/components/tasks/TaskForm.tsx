@@ -8,6 +8,7 @@ import {
     fieldClass,
     FieldNote,
     FormSection,
+    selectClass,
     SwitchField,
 } from "@/components/system/Field";
 import { Button } from "@/components/ui/button";
@@ -308,7 +309,7 @@ function RepeatFields({ form }: { form: UseFormReturn<TaskFormValues> }) {
                             <select
                                 {...input}
                                 {...register("customUnit")}
-                                className="h-11 w-full rounded-sm border border-input bg-card px-3 text-base outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 md:text-sm"
+                                className={selectClass}
                             >
                                 {Object.entries(customUnitLabels).map(([value, label]) => (
                                     <option key={value} value={value}>

@@ -58,6 +58,37 @@ Other canonical task fields added for the domain model:
 
 The table has database triggers that reject `UPDATE` and `DELETE`, so completed task history is immutable. The only exception is deleting the whole account.
 
+## `stores`, `products`, `tickets` and `ticket_items`
+
+A ticket is one visit to a store on one day. `kind` says whether it was a
+`purchase`, which counts as an expense, or a `price_check`: prices seen
+without buying.
+
+- Money is a whole number of cents (MXN). `ticket_items.total_cents` is what
+  the whole line cost, as receipts print it.
+- `ticket_items.size` is the content of one package, a whole number of the
+  product's `unit`: `g`, `ml` or `piece`. The unit price is
+  `total_cents / (packages * size)`. A product with prices cannot change its
+  unit, because every saved size depends on it.
+- `market_name_key(name)` makes names unique per user ignoring case, accents
+  and extra spaces. `nameKey` in `frontend/src/lib/market.ts` follows the same
+  rule; change both together.
+- Clients choose the ID of a ticket and save it with `PUT`, so sending one
+  again after a lost response never saves it twice.
+- Stores and products with tickets are archived, not deleted.
+- The foreign keys include `user_id`, so a ticket cannot point to the rows of
+  another account.
+- The current price of a product in a store is its newest regular price for
+  each package size (`currentPricesQuery`). An offer only counts when there is
+  no regular price. The app never recommends offers or prices older than 90
+  days (`frontend/src/lib/marketPrices.ts`).
+
+## `shopping_list_items`
+
+One list per user, with each product at most once. Saving a new purchase takes
+its products off the list if they were checked. Editing a purchase or saving a
+`price_check` does not.
+
 ## Deleting an account
 
 `DeleteUser` in `internal/db/user.go` removes the account and everything it owns in one transaction. It names the account in `app.deleted_user`, which lets the trigger above delete that account's completions and no others.
@@ -72,10 +103,11 @@ The 3D model that a superadmin assigned to an account, stored as the GLB file it
 
 ## Backups
 
-Users download their routines, tasks, completions and notes as one gzipped JSON file and restore it later (`/api/v1/backup/export`, `/preview`, `/restore`). Stats are not stored: they are recomputed from tasks and completions.
+Users download their routines, tasks, completions, notes, stores, products, tickets and shopping list as one gzipped JSON file and restore it later (`/api/v1/backup/export`, `/preview`, `/restore`). Stats are not stored: they are recomputed from tasks and completions.
 
 - Restore only adds missing rows. It never changes or deletes existing ones, so a cancelled routine stays cancelled.
 - Every row is written under the signed-in user. An ID that belongs to another account is replaced by one derived from the user, so restoring twice adds nothing.
+- Stores and products are also matched by name. When a product with the same name has another unit, the restored one is saved as `name (unit)`, because its sizes would be wrong otherwise.
 - A new column in these tables must be added to `internal/db/backup.go`; `TestBackupKnowsEveryColumn` fails until it is.
 - Raise `SchemaVersion` in `internal/backup/file.go` when older app versions could no longer restore the file correctly.
 - Passwords, sessions, sharing, push subscriptions, character models and the Google Drive connection are left out.

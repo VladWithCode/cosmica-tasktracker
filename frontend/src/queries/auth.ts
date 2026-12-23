@@ -4,6 +4,7 @@ import { toast } from "sonner";
 import { apiRequest } from "@/lib/api";
 import { sendPendingRemovals } from "@/lib/removeWithUndo";
 import { useOwnerStore } from "@/stores/owner";
+import { useTicketDraftStore } from "@/stores/ticketDraft";
 import type { LoginInput, RegisterInput } from "@/types/auth";
 
 /** Nothing of one player may stay on screen for the next one. */
@@ -54,7 +55,10 @@ export function useLogout() {
                 fallback: "No se pudo cerrar la sesión.",
             });
         },
-        onSuccess: () => changeSession("/login"),
+        onSuccess: () => {
+            useTicketDraftStore.getState().setDraft(null);
+            changeSession("/login");
+        },
         onError: (error) => toast.error(error.message),
     });
 }
@@ -69,6 +73,7 @@ export function useDeleteAccount() {
                 fallback: "No se pudo eliminar la cuenta.",
             }),
         onSuccess: () => {
+            useTicketDraftStore.getState().setDraft(null);
             changeSession("/login");
             toast.success("Cuenta eliminada.");
         },

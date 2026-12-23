@@ -19,11 +19,13 @@ import { Route as TasksRouteRouteImport } from './routes/tasks/route'
 import { Route as SharedRouteRouteImport } from './routes/shared/route'
 import { Route as SchedulesRouteRouteImport } from './routes/schedules/route'
 import { Route as NotesRouteRouteImport } from './routes/notes/route'
+import { Route as MarketRouteRouteImport } from './routes/market/route'
 import { Route as DashboardRouteRouteImport } from './routes/dashboard/route'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as TasksIndexRouteImport } from './routes/tasks/index'
 import { Route as SchedulesIndexRouteImport } from './routes/schedules/index'
 import { Route as NotesIndexRouteImport } from './routes/notes/index'
+import { Route as MarketIndexRouteImport } from './routes/market/index'
 import { Route as DashboardIndexRouteImport } from './routes/dashboard/index'
 import { Route as TasksNewRouteImport } from './routes/tasks/new'
 import { Route as TasksIdRouteImport } from './routes/tasks/$id'
@@ -31,10 +33,16 @@ import { Route as SharedUserIdRouteImport } from './routes/shared/$userId'
 import { Route as SchedulesIdRouteImport } from './routes/schedules/$id'
 import { Route as ProfileDriveRouteImport } from './routes/profile_.drive'
 import { Route as NotesHistoryRouteImport } from './routes/notes/history'
+import { Route as MarketNewRouteImport } from './routes/market/new'
+import { Route as MarketListRouteImport } from './routes/market/list'
+import { Route as MarketCatalogRouteImport } from './routes/market/catalog'
 import { Route as DashboardStatsRouteImport } from './routes/dashboard/stats'
 import { Route as AdminCharactersRouteImport } from './routes/admin/characters'
 import { Route as NotesIdIndexRouteImport } from './routes/notes/$id/index'
+import { Route as MarketIdIndexRouteImport } from './routes/market/$id/index'
 import { Route as NotesIdEditRouteImport } from './routes/notes/$id/edit'
+import { Route as MarketProductsIdRouteImport } from './routes/market/products/$id'
+import { Route as MarketIdEditRouteImport } from './routes/market/$id/edit'
 
 const StatsRoute = StatsRouteImport.update({
   id: '/stats',
@@ -86,6 +94,11 @@ const NotesRouteRoute = NotesRouteRouteImport.update({
   path: '/notes',
   getParentRoute: () => rootRouteImport,
 } as any)
+const MarketRouteRoute = MarketRouteRouteImport.update({
+  id: '/market',
+  path: '/market',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const DashboardRouteRoute = DashboardRouteRouteImport.update({
   id: '/dashboard',
   path: '/dashboard',
@@ -110,6 +123,11 @@ const NotesIndexRoute = NotesIndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => NotesRouteRoute,
+} as any)
+const MarketIndexRoute = MarketIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => MarketRouteRoute,
 } as any)
 const DashboardIndexRoute = DashboardIndexRouteImport.update({
   id: '/',
@@ -146,6 +164,21 @@ const NotesHistoryRoute = NotesHistoryRouteImport.update({
   path: '/history',
   getParentRoute: () => NotesRouteRoute,
 } as any)
+const MarketNewRoute = MarketNewRouteImport.update({
+  id: '/new',
+  path: '/new',
+  getParentRoute: () => MarketRouteRoute,
+} as any)
+const MarketListRoute = MarketListRouteImport.update({
+  id: '/list',
+  path: '/list',
+  getParentRoute: () => MarketRouteRoute,
+} as any)
+const MarketCatalogRoute = MarketCatalogRouteImport.update({
+  id: '/catalog',
+  path: '/catalog',
+  getParentRoute: () => MarketRouteRoute,
+} as any)
 const DashboardStatsRoute = DashboardStatsRouteImport.update({
   id: '/stats',
   path: '/stats',
@@ -161,15 +194,31 @@ const NotesIdIndexRoute = NotesIdIndexRouteImport.update({
   path: '/$id/',
   getParentRoute: () => NotesRouteRoute,
 } as any)
+const MarketIdIndexRoute = MarketIdIndexRouteImport.update({
+  id: '/$id/',
+  path: '/$id/',
+  getParentRoute: () => MarketRouteRoute,
+} as any)
 const NotesIdEditRoute = NotesIdEditRouteImport.update({
   id: '/$id/edit',
   path: '/$id/edit',
   getParentRoute: () => NotesRouteRoute,
 } as any)
+const MarketProductsIdRoute = MarketProductsIdRouteImport.update({
+  id: '/products/$id',
+  path: '/products/$id',
+  getParentRoute: () => MarketRouteRoute,
+} as any)
+const MarketIdEditRoute = MarketIdEditRouteImport.update({
+  id: '/$id/edit',
+  path: '/$id/edit',
+  getParentRoute: () => MarketRouteRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/dashboard': typeof DashboardRouteRouteWithChildren
+  '/market': typeof MarketRouteRouteWithChildren
   '/notes': typeof NotesRouteRouteWithChildren
   '/schedules': typeof SchedulesRouteRouteWithChildren
   '/shared': typeof SharedRouteRouteWithChildren
@@ -182,6 +231,9 @@ export interface FileRoutesByFullPath {
   '/stats': typeof StatsRoute
   '/admin/characters': typeof AdminCharactersRoute
   '/dashboard/stats': typeof DashboardStatsRoute
+  '/market/catalog': typeof MarketCatalogRoute
+  '/market/list': typeof MarketListRoute
+  '/market/new': typeof MarketNewRoute
   '/notes/history': typeof NotesHistoryRoute
   '/profile/drive': typeof ProfileDriveRoute
   '/schedules/$id': typeof SchedulesIdRoute
@@ -189,10 +241,14 @@ export interface FileRoutesByFullPath {
   '/tasks/$id': typeof TasksIdRoute
   '/tasks/new': typeof TasksNewRoute
   '/dashboard/': typeof DashboardIndexRoute
+  '/market/': typeof MarketIndexRoute
   '/notes/': typeof NotesIndexRoute
   '/schedules/': typeof SchedulesIndexRoute
   '/tasks/': typeof TasksIndexRoute
+  '/market/$id/edit': typeof MarketIdEditRoute
+  '/market/products/$id': typeof MarketProductsIdRoute
   '/notes/$id/edit': typeof NotesIdEditRoute
+  '/market/$id': typeof MarketIdIndexRoute
   '/notes/$id': typeof NotesIdIndexRoute
 }
 export interface FileRoutesByTo {
@@ -206,6 +262,9 @@ export interface FileRoutesByTo {
   '/stats': typeof StatsRoute
   '/admin/characters': typeof AdminCharactersRoute
   '/dashboard/stats': typeof DashboardStatsRoute
+  '/market/catalog': typeof MarketCatalogRoute
+  '/market/list': typeof MarketListRoute
+  '/market/new': typeof MarketNewRoute
   '/notes/history': typeof NotesHistoryRoute
   '/profile/drive': typeof ProfileDriveRoute
   '/schedules/$id': typeof SchedulesIdRoute
@@ -213,16 +272,21 @@ export interface FileRoutesByTo {
   '/tasks/$id': typeof TasksIdRoute
   '/tasks/new': typeof TasksNewRoute
   '/dashboard': typeof DashboardIndexRoute
+  '/market': typeof MarketIndexRoute
   '/notes': typeof NotesIndexRoute
   '/schedules': typeof SchedulesIndexRoute
   '/tasks': typeof TasksIndexRoute
+  '/market/$id/edit': typeof MarketIdEditRoute
+  '/market/products/$id': typeof MarketProductsIdRoute
   '/notes/$id/edit': typeof NotesIdEditRoute
+  '/market/$id': typeof MarketIdIndexRoute
   '/notes/$id': typeof NotesIdIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/dashboard': typeof DashboardRouteRouteWithChildren
+  '/market': typeof MarketRouteRouteWithChildren
   '/notes': typeof NotesRouteRouteWithChildren
   '/schedules': typeof SchedulesRouteRouteWithChildren
   '/shared': typeof SharedRouteRouteWithChildren
@@ -235,6 +299,9 @@ export interface FileRoutesById {
   '/stats': typeof StatsRoute
   '/admin/characters': typeof AdminCharactersRoute
   '/dashboard/stats': typeof DashboardStatsRoute
+  '/market/catalog': typeof MarketCatalogRoute
+  '/market/list': typeof MarketListRoute
+  '/market/new': typeof MarketNewRoute
   '/notes/history': typeof NotesHistoryRoute
   '/profile_/drive': typeof ProfileDriveRoute
   '/schedules/$id': typeof SchedulesIdRoute
@@ -242,10 +309,14 @@ export interface FileRoutesById {
   '/tasks/$id': typeof TasksIdRoute
   '/tasks/new': typeof TasksNewRoute
   '/dashboard/': typeof DashboardIndexRoute
+  '/market/': typeof MarketIndexRoute
   '/notes/': typeof NotesIndexRoute
   '/schedules/': typeof SchedulesIndexRoute
   '/tasks/': typeof TasksIndexRoute
+  '/market/$id/edit': typeof MarketIdEditRoute
+  '/market/products/$id': typeof MarketProductsIdRoute
   '/notes/$id/edit': typeof NotesIdEditRoute
+  '/market/$id/': typeof MarketIdIndexRoute
   '/notes/$id/': typeof NotesIdIndexRoute
 }
 export interface FileRouteTypes {
@@ -253,6 +324,7 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/dashboard'
+    | '/market'
     | '/notes'
     | '/schedules'
     | '/shared'
@@ -265,6 +337,9 @@ export interface FileRouteTypes {
     | '/stats'
     | '/admin/characters'
     | '/dashboard/stats'
+    | '/market/catalog'
+    | '/market/list'
+    | '/market/new'
     | '/notes/history'
     | '/profile/drive'
     | '/schedules/$id'
@@ -272,10 +347,14 @@ export interface FileRouteTypes {
     | '/tasks/$id'
     | '/tasks/new'
     | '/dashboard/'
+    | '/market/'
     | '/notes/'
     | '/schedules/'
     | '/tasks/'
+    | '/market/$id/edit'
+    | '/market/products/$id'
     | '/notes/$id/edit'
+    | '/market/$id'
     | '/notes/$id'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -289,6 +368,9 @@ export interface FileRouteTypes {
     | '/stats'
     | '/admin/characters'
     | '/dashboard/stats'
+    | '/market/catalog'
+    | '/market/list'
+    | '/market/new'
     | '/notes/history'
     | '/profile/drive'
     | '/schedules/$id'
@@ -296,15 +378,20 @@ export interface FileRouteTypes {
     | '/tasks/$id'
     | '/tasks/new'
     | '/dashboard'
+    | '/market'
     | '/notes'
     | '/schedules'
     | '/tasks'
+    | '/market/$id/edit'
+    | '/market/products/$id'
     | '/notes/$id/edit'
+    | '/market/$id'
     | '/notes/$id'
   id:
     | '__root__'
     | '/'
     | '/dashboard'
+    | '/market'
     | '/notes'
     | '/schedules'
     | '/shared'
@@ -317,6 +404,9 @@ export interface FileRouteTypes {
     | '/stats'
     | '/admin/characters'
     | '/dashboard/stats'
+    | '/market/catalog'
+    | '/market/list'
+    | '/market/new'
     | '/notes/history'
     | '/profile_/drive'
     | '/schedules/$id'
@@ -324,16 +414,21 @@ export interface FileRouteTypes {
     | '/tasks/$id'
     | '/tasks/new'
     | '/dashboard/'
+    | '/market/'
     | '/notes/'
     | '/schedules/'
     | '/tasks/'
+    | '/market/$id/edit'
+    | '/market/products/$id'
     | '/notes/$id/edit'
+    | '/market/$id/'
     | '/notes/$id/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   DashboardRouteRoute: typeof DashboardRouteRouteWithChildren
+  MarketRouteRoute: typeof MarketRouteRouteWithChildren
   NotesRouteRoute: typeof NotesRouteRouteWithChildren
   SchedulesRouteRoute: typeof SchedulesRouteRouteWithChildren
   SharedRouteRoute: typeof SharedRouteRouteWithChildren
@@ -420,6 +515,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof NotesRouteRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/market': {
+      id: '/market'
+      path: '/market'
+      fullPath: '/market'
+      preLoaderRoute: typeof MarketRouteRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/dashboard': {
       id: '/dashboard'
       path: '/dashboard'
@@ -454,6 +556,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/notes/'
       preLoaderRoute: typeof NotesIndexRouteImport
       parentRoute: typeof NotesRouteRoute
+    }
+    '/market/': {
+      id: '/market/'
+      path: '/'
+      fullPath: '/market/'
+      preLoaderRoute: typeof MarketIndexRouteImport
+      parentRoute: typeof MarketRouteRoute
     }
     '/dashboard/': {
       id: '/dashboard/'
@@ -504,6 +613,27 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof NotesHistoryRouteImport
       parentRoute: typeof NotesRouteRoute
     }
+    '/market/new': {
+      id: '/market/new'
+      path: '/new'
+      fullPath: '/market/new'
+      preLoaderRoute: typeof MarketNewRouteImport
+      parentRoute: typeof MarketRouteRoute
+    }
+    '/market/list': {
+      id: '/market/list'
+      path: '/list'
+      fullPath: '/market/list'
+      preLoaderRoute: typeof MarketListRouteImport
+      parentRoute: typeof MarketRouteRoute
+    }
+    '/market/catalog': {
+      id: '/market/catalog'
+      path: '/catalog'
+      fullPath: '/market/catalog'
+      preLoaderRoute: typeof MarketCatalogRouteImport
+      parentRoute: typeof MarketRouteRoute
+    }
     '/dashboard/stats': {
       id: '/dashboard/stats'
       path: '/stats'
@@ -525,12 +655,33 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof NotesIdIndexRouteImport
       parentRoute: typeof NotesRouteRoute
     }
+    '/market/$id/': {
+      id: '/market/$id/'
+      path: '/$id'
+      fullPath: '/market/$id'
+      preLoaderRoute: typeof MarketIdIndexRouteImport
+      parentRoute: typeof MarketRouteRoute
+    }
     '/notes/$id/edit': {
       id: '/notes/$id/edit'
       path: '/$id/edit'
       fullPath: '/notes/$id/edit'
       preLoaderRoute: typeof NotesIdEditRouteImport
       parentRoute: typeof NotesRouteRoute
+    }
+    '/market/products/$id': {
+      id: '/market/products/$id'
+      path: '/products/$id'
+      fullPath: '/market/products/$id'
+      preLoaderRoute: typeof MarketProductsIdRouteImport
+      parentRoute: typeof MarketRouteRoute
+    }
+    '/market/$id/edit': {
+      id: '/market/$id/edit'
+      path: '/$id/edit'
+      fullPath: '/market/$id/edit'
+      preLoaderRoute: typeof MarketIdEditRouteImport
+      parentRoute: typeof MarketRouteRoute
     }
   }
 }
@@ -547,6 +698,30 @@ const DashboardRouteRouteChildren: DashboardRouteRouteChildren = {
 
 const DashboardRouteRouteWithChildren = DashboardRouteRoute._addFileChildren(
   DashboardRouteRouteChildren,
+)
+
+interface MarketRouteRouteChildren {
+  MarketCatalogRoute: typeof MarketCatalogRoute
+  MarketListRoute: typeof MarketListRoute
+  MarketNewRoute: typeof MarketNewRoute
+  MarketIndexRoute: typeof MarketIndexRoute
+  MarketIdEditRoute: typeof MarketIdEditRoute
+  MarketProductsIdRoute: typeof MarketProductsIdRoute
+  MarketIdIndexRoute: typeof MarketIdIndexRoute
+}
+
+const MarketRouteRouteChildren: MarketRouteRouteChildren = {
+  MarketCatalogRoute: MarketCatalogRoute,
+  MarketListRoute: MarketListRoute,
+  MarketNewRoute: MarketNewRoute,
+  MarketIndexRoute: MarketIndexRoute,
+  MarketIdEditRoute: MarketIdEditRoute,
+  MarketProductsIdRoute: MarketProductsIdRoute,
+  MarketIdIndexRoute: MarketIdIndexRoute,
+}
+
+const MarketRouteRouteWithChildren = MarketRouteRoute._addFileChildren(
+  MarketRouteRouteChildren,
 )
 
 interface NotesRouteRouteChildren {
@@ -612,6 +787,7 @@ const TasksRouteRouteWithChildren = TasksRouteRoute._addFileChildren(
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   DashboardRouteRoute: DashboardRouteRouteWithChildren,
+  MarketRouteRoute: MarketRouteRouteWithChildren,
   NotesRouteRoute: NotesRouteRouteWithChildren,
   SchedulesRouteRoute: SchedulesRouteRouteWithChildren,
   SharedRouteRoute: SharedRouteRouteWithChildren,

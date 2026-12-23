@@ -88,15 +88,65 @@ type BackupNote struct {
 	UpdatedAt time.Time `db:"updated_at" json:"updated_at"`
 }
 
-type BackupData struct {
-	Schedules   []BackupSchedule   `json:"schedules"`
-	Tasks       []BackupTask       `json:"tasks"`
-	Completions []BackupCompletion `json:"completions"`
-	Notes       []BackupNote       `json:"notes"`
+type BackupStore struct {
+	ID         string     `db:"id" json:"id"`
+	Name       string     `db:"name" json:"name"`
+	ArchivedAt *time.Time `db:"archived_at" json:"archived_at"`
+	CreatedAt  time.Time  `db:"created_at" json:"created_at"`
+	UpdatedAt  time.Time  `db:"updated_at" json:"updated_at"`
 }
 
+type BackupProduct struct {
+	ID         string     `db:"id" json:"id"`
+	Name       string     `db:"name" json:"name"`
+	Unit       string     `db:"unit" json:"unit"`
+	Category   string     `db:"category" json:"category"`
+	ArchivedAt *time.Time `db:"archived_at" json:"archived_at"`
+	CreatedAt  time.Time  `db:"created_at" json:"created_at"`
+	UpdatedAt  time.Time  `db:"updated_at" json:"updated_at"`
+}
+
+type BackupTicketItem struct {
+	ProductID  string `db:"product_id" json:"product_id"`
+	Packages   int    `db:"packages" json:"packages"`
+	Size       int    `db:"size" json:"size"`
+	TotalCents int    `db:"total_cents" json:"total_cents"`
+	IsOffer    bool   `db:"is_offer" json:"is_offer"`
+}
+
+type BackupTicket struct {
+	ID        string             `db:"id" json:"id"`
+	StoreID   string             `db:"store_id" json:"store_id"`
+	Kind      string             `db:"kind" json:"kind"`
+	Date      string             `db:"date" json:"date"`
+	CreatedAt time.Time          `db:"created_at" json:"created_at"`
+	UpdatedAt time.Time          `db:"updated_at" json:"updated_at"`
+	Items     []BackupTicketItem `db:"items" json:"items"`
+}
+
+type BackupShoppingItem struct {
+	ProductID string    `db:"product_id" json:"product_id"`
+	Packages  int       `db:"packages" json:"packages"`
+	Size      int       `db:"size" json:"size"`
+	Checked   bool      `db:"checked" json:"checked"`
+	CreatedAt time.Time `db:"created_at" json:"created_at"`
+}
+
+type BackupData struct {
+	Schedules    []BackupSchedule     `json:"schedules"`
+	Tasks        []BackupTask         `json:"tasks"`
+	Completions  []BackupCompletion   `json:"completions"`
+	Notes        []BackupNote         `json:"notes"`
+	Stores       []BackupStore        `json:"stores"`
+	Products     []BackupProduct      `json:"products"`
+	Tickets      []BackupTicket       `json:"tickets"`
+	ShoppingList []BackupShoppingItem `json:"shopping_list"`
+}
+
+// IsEmpty does not look at the shopping list, which always has its products.
 func (data *BackupData) IsEmpty() bool {
-	return len(data.Schedules)+len(data.Tasks)+len(data.Completions)+len(data.Notes) == 0
+	return len(data.Schedules)+len(data.Tasks)+len(data.Completions)+len(data.Notes)+
+		len(data.Stores)+len(data.Products)+len(data.Tickets) == 0
 }
 
 type BackupCount struct {
@@ -105,10 +155,14 @@ type BackupCount struct {
 }
 
 type BackupRestoreResult struct {
-	Schedules   BackupCount `json:"schedules"`
-	Tasks       BackupCount `json:"tasks"`
-	Completions BackupCount `json:"completions"`
-	Notes       BackupCount `json:"notes"`
+	Schedules    BackupCount `json:"schedules"`
+	Tasks        BackupCount `json:"tasks"`
+	Completions  BackupCount `json:"completions"`
+	Notes        BackupCount `json:"notes"`
+	Stores       BackupCount `json:"stores"`
+	Products     BackupCount `json:"products"`
+	Tickets      BackupCount `json:"tickets"`
+	ShoppingList BackupCount `json:"shopping_list"`
 }
 
 // ExportBackupData reads everything a user can back up from one snapshot, so
@@ -212,6 +266,9 @@ func ExportBackupData(ctx context.Context, userID string) (*BackupData, error) {
 		ORDER BY created_at, id`, userID); err != nil {
 		return nil, fmt.Errorf("export notes: %w", err)
 	}
+	if err := exportBackupMarket(ctx, tx, userID, data); err != nil {
+		return nil, err
+	}
 
 	return data, nil
 }
@@ -265,6 +322,9 @@ func RestoreBackupData(ctx context.Context, userID string, data *BackupData, dry
 	}
 	if err := restoreBackupNotes(ctx, tx, userID, data.Notes, &result.Notes); err != nil {
 		return nil, backupWriteError("notes", err)
+	}
+	if err := restoreBackupMarket(ctx, tx, userID, data, result); err != nil {
+		return nil, backupWriteError("market", err)
 	}
 
 	if dryRun {

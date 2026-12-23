@@ -43,7 +43,17 @@ function report(result: Partial<BackupResult>) {
     return {
         data: {
             exported_at: "2026-12-22T18:00:00Z",
-            result: { schedules: none, tasks: none, completions: none, notes: none, ...result },
+            result: {
+                schedules: none,
+                tasks: none,
+                completions: none,
+                notes: none,
+                stores: none,
+                products: none,
+                tickets: none,
+                shopping_list: none,
+                ...result,
+            },
         },
         error: null,
         message: "ok",

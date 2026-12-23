@@ -27,13 +27,13 @@ export function BackupWindow() {
     return (
         <SystemWindow
             glow="none"
-            subtitle="Guarda o recupera tus rutinas, notas e historial"
+            subtitle="Guarda o recupera tus rutinas, notas, compras e historial"
             title="Respaldo"
         >
             <div className="space-y-4">
                 <p className="text-sm text-foreground">
                     Tus estadísticas se calculan con el historial. Los respaldos no están cifrados:
-                    quien los abra podrá leer tus notas.
+                    quien los abra podrá leer tus notas y compras.
                 </p>
                 <DriveSection onReview={setReviewed} />
                 <FormSection title="Archivo">

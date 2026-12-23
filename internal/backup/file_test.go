@@ -17,6 +17,9 @@ const (
 	taskID       = "22222222-2222-4222-8222-222222222222"
 	completionID = "33333333-3333-4333-8333-333333333333"
 	noteID       = "44444444-4444-4444-8444-444444444444"
+	storeID      = "66666666-6666-4666-8666-666666666666"
+	productID    = "77777777-7777-4777-8777-777777777777"
+	ticketID     = "88888888-8888-4888-8888-888888888888"
 )
 
 func validFile() *File {
@@ -32,6 +35,13 @@ func validFile() *File {
 		}},
 		Completions: []db.BackupCompletion{{ID: completionID, TaskID: taskID, CompletedAt: now}},
 		Notes:       []db.BackupNote{{ID: noteID, Content: "Nota", CreatedAt: now, UpdatedAt: now}},
+		Stores:      []db.BackupStore{{ID: storeID, Name: "Walmart", CreatedAt: now, UpdatedAt: now}},
+		Products:    []db.BackupProduct{{ID: productID, Name: "Leche", Unit: "ml", CreatedAt: now, UpdatedAt: now}},
+		Tickets: []db.BackupTicket{{
+			ID: ticketID, StoreID: storeID, Kind: "purchase", Date: "2026-12-22", CreatedAt: now, UpdatedAt: now,
+			Items: []db.BackupTicketItem{{ProductID: productID, Packages: 1, Size: 1000, TotalCents: 2650}},
+		}},
+		ShoppingList: []db.BackupShoppingItem{{ProductID: productID, Packages: 1, Size: 1000, CreatedAt: now}},
 	}, now)
 }
 
@@ -75,6 +85,12 @@ func TestDecodeRejectsInvalidFiles(t *testing.T) {
 		"unknown schedule":    {func(f *File) { f.Tasks[0].ScheduleID = &missing }, ErrInvalidFile},
 		"unknown task":        {func(f *File) { f.Completions[0].TaskID = missing }, ErrInvalidFile},
 		"infinite start date": {func(f *File) { f.Schedules[0].StartDate = &infinity }, ErrInvalidFile},
+		"unknown store":       {func(f *File) { f.Tickets[0].StoreID = missing }, ErrInvalidFile},
+		"unknown product":     {func(f *File) { f.Tickets[0].Items[0].ProductID = missing }, ErrInvalidFile},
+		"empty ticket":        {func(f *File) { f.Tickets[0].Items = nil }, ErrInvalidFile},
+		"unknown list item":   {func(f *File) { f.ShoppingList[0].ProductID = missing }, ErrInvalidFile},
+		"repeated list item":  {func(f *File) { f.ShoppingList = append(f.ShoppingList, f.ShoppingList[0]) }, ErrInvalidFile},
+		"infinite ticket day": {func(f *File) { f.Tickets[0].Date = infinity }, ErrInvalidFile},
 		"missing task date":   {func(f *File) { f.Tasks[0].Date = time.Time{} }, ErrInvalidFile},
 	}
 	for name, test := range cases {
@@ -91,6 +107,18 @@ func TestDecodeRejectsInvalidFiles(t *testing.T) {
 		if _, err := Decode(strings.NewReader(content)); !errors.Is(err, ErrInvalidFile) {
 			t.Fatalf("%s: error = %v, want %v", name, err, ErrInvalidFile)
 		}
+	}
+}
+
+func TestDecodeAcceptsVersionOne(t *testing.T) {
+	content := `{"app":"cosmica-tasktracker","schema_version":1,"exported_at":"2026-12-22T10:00:00Z",
+		"schedules":[],"tasks":[],"completions":[],"notes":[]}`
+	file, err := Decode(strings.NewReader(content))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !file.IsEmpty() {
+		t.Fatalf("unexpected contents %+v", file.BackupData)
 	}
 }
 
