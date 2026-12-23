@@ -2,6 +2,7 @@ import { Link } from "@tanstack/react-router";
 
 const tabs = [
     { label: "Compras", to: "/market" },
+    { label: "Lista", to: "/market/list" },
     { label: "Productos", to: "/market/catalog" },
 ] as const;
 

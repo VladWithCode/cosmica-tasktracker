@@ -5,8 +5,10 @@ import { removeWithUndo } from "@/lib/removeWithUndo";
 import { queryClient } from "@/queries/queryClient";
 import type {
     MarketCatalog,
+    ProductAmountInput,
     ProductInput,
     ProductPrices,
+    ShoppingList,
     StoreInput,
     Ticket,
     TicketInput,
@@ -69,6 +71,81 @@ export function getProductPricesOpts(id: string) {
             return { product, history: history ?? [], current: current ?? [] };
         },
         staleTime: 60_000,
+    });
+}
+
+export const getShoppingListOpts = queryOptions({
+    queryKey: [...marketQueryKey, "list"] as const,
+    queryFn: async (): Promise<ShoppingList> => {
+        const data = await apiRequest<ShoppingList>("/api/v1/market/list", {
+            fallback: "No se pudo cargar tu lista.",
+        });
+        return { items: data.items ?? [], prices: data.prices ?? [] };
+    },
+    staleTime: 60_000,
+});
+
+export function useAddShoppingItem() {
+    const invalidate = useInvalidateMarket();
+    return useMutation({
+        mutationFn: (input: ProductAmountInput) =>
+            apiRequest("/api/v1/market/list", {
+                method: "POST",
+                body: input,
+                fallback: "No se pudo agregar a la lista.",
+            }),
+        onSuccess: invalidate,
+    });
+}
+
+/** Shows at once. Without signal, it is sent when the connection comes back. */
+export function useCheckShoppingItem() {
+    const client = useQueryClient();
+    const { queryKey } = getShoppingListOpts;
+    const show = (id: string, checked: boolean) =>
+        client.setQueryData(queryKey, (list) =>
+            list
+                ? {
+                      ...list,
+                      items: list.items.map((item) => (item.product_id === id ? { ...item, checked } : item)),
+                  }
+                : undefined,
+        );
+    return useMutation({
+        mutationKey: queryKey,
+        mutationFn: ({ id, checked }: { id: string; checked: boolean }) =>
+            apiRequest(`/api/v1/market/list/${id}`, {
+                method: "PUT",
+                body: { checked },
+                fallback: "No se pudo actualizar la lista.",
+            }),
+        onMutate: async ({ id, checked }) => {
+            await client.cancelQueries({ queryKey });
+            show(id, checked);
+        },
+        onError: (error, { id, checked }) => {
+            show(id, !checked);
+            toast.error(error.message);
+        },
+        // While other marks are on their way, the server's list would undo them on screen.
+        onSettled: () => {
+            if (client.isMutating({ mutationKey: queryKey }) === 1) {
+                void client.invalidateQueries({ queryKey });
+            }
+        },
+    });
+}
+
+export function useRemoveShoppingItem() {
+    const invalidate = useInvalidateMarket();
+    return useMutation({
+        mutationFn: (id: string) =>
+            apiRequest(`/api/v1/market/list/${id}`, {
+                method: "DELETE",
+                fallback: "No se pudo quitar de la lista.",
+            }),
+        onSuccess: invalidate,
+        onError: (error) => toast.error(error.message),
     });
 }
 

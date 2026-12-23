@@ -28,7 +28,7 @@ var (
 	ErrMarketInUse = errors.New("has tickets")
 	// ErrProductUnitLocked is returned when changing the unit would change the
 	// meaning of the sizes already saved.
-	ErrProductUnitLocked = errors.New("product unit is locked by its prices")
+	ErrProductUnitLocked = errors.New("product unit is locked by its saved sizes")
 )
 
 // ProductUnitMismatchError is returned when a new product matches an existing
@@ -291,14 +291,15 @@ func UpdateProduct(ctx context.Context, productID string, userID string, input P
 		return err
 	}
 	if input.Unit != currentUnit {
-		var hasPrices bool
+		var hasSizes bool
 		if err := tx.QueryRow(ctx,
-			`SELECT EXISTS (SELECT 1 FROM ticket_items WHERE product_id = $1 AND user_id = $2)`,
+			`SELECT EXISTS (SELECT 1 FROM ticket_items WHERE product_id = $1 AND user_id = $2)
+				OR EXISTS (SELECT 1 FROM shopping_list_items WHERE product_id = $1 AND user_id = $2)`,
 			productID, userID,
-		).Scan(&hasPrices); err != nil {
+		).Scan(&hasSizes); err != nil {
 			return err
 		}
-		if hasPrices {
+		if hasSizes {
 			return ErrProductUnitLocked
 		}
 	}
@@ -418,7 +419,8 @@ func queryTickets(ctx context.Context, query string, args ...any) ([]Ticket, err
 
 // SaveTicket creates the ticket or replaces the one with the same ID, so a
 // client that lost the response can send it again. Its new store and products
-// are saved with it, or not at all.
+// are saved with it, or not at all. A new purchase also takes the products it
+// has off the shopping list, if they were checked.
 func SaveTicket(ctx context.Context, ticketID string, userID string, input TicketInput) error {
 	conn, err := GetConn(ctx)
 	if err != nil {
@@ -441,25 +443,33 @@ func SaveTicket(ctx context.Context, ticketID string, userID string, input Ticke
 		return err
 	}
 
-	cmd, err := tx.Exec(ctx,
+	var isNew bool
+	err = tx.QueryRow(ctx,
 		`INSERT INTO tickets (id, user_id, store_id, kind, date)
 		VALUES ($1, $2, $3, $4, $5::text::date)
 		ON CONFLICT (id) DO UPDATE
 			SET store_id = EXCLUDED.store_id, kind = EXCLUDED.kind, date = EXCLUDED.date
-			WHERE tickets.user_id = EXCLUDED.user_id`,
+			WHERE tickets.user_id = EXCLUDED.user_id
+		RETURNING xmax = 0`,
 		ticketID, userID, storeID, input.Kind, input.Date,
-	)
+	).Scan(&isNew)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return ErrTicketNotFound
+	}
 	if err != nil {
 		return err
-	}
-	if cmd.RowsAffected() == 0 {
-		return ErrTicketNotFound
 	}
 
 	batch := &pgx.Batch{}
 	batch.Queue(`DELETE FROM ticket_items WHERE ticket_id = $1 AND user_id = $2`, ticketID, userID)
 	for i, item := range input.Items {
 		queueTicketItem(batch, ticketID, i, userID, productIDs[i], item.Packages, item.Size, item.TotalCents, item.IsOffer)
+	}
+	if isNew && input.Kind == TicketKindPurchase {
+		batch.Queue(
+			`DELETE FROM shopping_list_items WHERE user_id = $1 AND checked AND product_id = ANY($2::uuid[])`,
+			userID, productIDs,
+		)
 	}
 	if err := tx.SendBatch(ctx, batch).Close(); err != nil {
 		return err

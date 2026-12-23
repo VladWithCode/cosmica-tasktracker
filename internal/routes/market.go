@@ -37,13 +37,18 @@ type productRequest struct {
 	Archived bool   `json:"archived"`
 }
 
-type ticketItemRequest struct {
+// productAmountRequest names a product, by ID or as a new one, and how much of it.
+type productAmountRequest struct {
 	ProductID  string          `json:"product_id"`
 	NewProduct *productRequest `json:"new_product"`
 	Packages   int             `json:"packages"`
 	Size       int             `json:"size"`
-	TotalCents int             `json:"total_cents"`
-	IsOffer    bool            `json:"is_offer"`
+}
+
+type ticketItemRequest struct {
+	productAmountRequest
+	TotalCents int  `json:"total_cents"`
+	IsOffer    bool `json:"is_offer"`
 }
 
 type ticketRequest struct {
@@ -300,9 +305,20 @@ func (req ticketRequest) input() (db.TicketInput, error) {
 }
 
 func (req ticketItemRequest) input() (db.TicketItemInput, error) {
-	input := db.TicketItemInput{
-		Packages: req.Packages, Size: req.Size, TotalCents: req.TotalCents, IsOffer: req.IsOffer,
+	input, err := req.productAmountRequest.input()
+	if err != nil {
+		return input, err
 	}
+	if req.TotalCents < 1 || req.TotalCents > maxTicketCents {
+		return input, errors.New("el importe no es válido")
+	}
+	input.TotalCents = req.TotalCents
+	input.IsOffer = req.IsOffer
+	return input, nil
+}
+
+func (req productAmountRequest) input() (db.TicketItemInput, error) {
+	input := db.TicketItemInput{Packages: req.Packages, Size: req.Size}
 	switch {
 	case req.ProductID != "":
 		productID, err := uuid.Parse(req.ProductID)
@@ -325,8 +341,6 @@ func (req ticketItemRequest) input() (db.TicketItemInput, error) {
 		return input, errors.New("la cantidad no es válida")
 	case req.Size < 1 || req.Size > maxTicketSize:
 		return input, errors.New("el contenido no es válido")
-	case req.TotalCents < 1 || req.TotalCents > maxTicketCents:
-		return input, errors.New("el importe no es válido")
 	}
 	return input, nil
 }
@@ -375,6 +389,8 @@ func rejectMarket(c *gin.Context, err error) {
 		httpx.NotFound(c, "Tienda no encontrada")
 	case errors.Is(err, db.ErrProductNotFound):
 		httpx.NotFound(c, "Producto no encontrado")
+	case errors.Is(err, db.ErrShoppingItemNotFound):
+		httpx.NotFound(c, "El producto ya no está en tu lista")
 	case errors.Is(err, db.ErrTicketNotFound):
 		httpx.NotFound(c, "Ticket no encontrado")
 	case errors.Is(err, db.ErrMarketNameTaken):
@@ -382,7 +398,7 @@ func rejectMarket(c *gin.Context, err error) {
 	case errors.Is(err, db.ErrMarketInUse):
 		httpx.Conflict(c, "in_use", "Tiene tickets guardados. Archívalo en vez de eliminarlo")
 	case errors.Is(err, db.ErrProductUnitLocked):
-		httpx.Conflict(c, "unit_locked", "La unidad no puede cambiar porque el producto ya tiene precios")
+		httpx.Conflict(c, "unit_locked", "La unidad no puede cambiar porque el producto ya tiene precios o está en tu lista")
 	default:
 		log.Printf("market: %v", err)
 		httpx.ServerError(c, "Error inesperado")

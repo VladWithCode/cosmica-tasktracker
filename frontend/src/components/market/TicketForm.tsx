@@ -2,14 +2,13 @@ import { useEffect } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Plus, Trash2 } from "lucide-react";
 import { Controller, useFieldArray, useForm, useWatch, type Control, type UseFormReturn } from "react-hook-form";
-import { CategoryInput } from "@/components/market/CategoryInput";
+import { ProductAmountFields } from "@/components/market/ProductAmountFields";
 import { Combobox } from "@/components/system/Combobox";
 import {
     ChoiceGroup,
     Field,
     fieldClass,
     FormSection,
-    selectClass,
 } from "@/components/system/Field";
 import { FormError } from "@/components/system/FormError";
 import { SubmitButton } from "@/components/system/SubmitButton";
@@ -17,17 +16,16 @@ import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { todayDateString } from "@/lib/date";
-import { formatMoney, formatUnitPrice, sizeUnitKeys, sizeUnits } from "@/lib/market";
+import { formatMoney, formatUnitPrice } from "@/lib/market";
 import {
     emptyTicketItem,
     maxTicketItems,
     readTicketLine,
-    sizeForProduct,
     ticketFormSchema,
     ticketFormTotal,
+    type ProductAmountValues,
     type TicketFormValues,
 } from "@/lib/schemas/ticketForm";
-import { cn } from "@/lib/utils";
 import type { MarketCatalog, Product } from "@/types/market";
 
 const kindOptions = [
@@ -186,121 +184,52 @@ function TicketLine({ form, index, products, onRemove }: TicketLineProps) {
         formState: { errors },
         register,
         setValue,
+        trigger,
     } = form;
     const path = `items.${index}` as const;
     const item = useWatch({ control, name: path });
     const itemErrors = errors.items?.[index];
     const number = index + 1;
-    const isNewProduct = item.productName !== "" && item.productId === "";
-    // The unit of a saved product is fixed, so only its own sizes make sense.
-    const fixedUnit = item.productId && item.sizeUnit ? sizeUnits[item.sizeUnit].unit : null;
-    const units = sizeUnitKeys.filter((key) => !fixedUnit || sizeUnits[key].unit === fixedUnit);
     const line = readTicketLine(item);
 
-    const chooseProduct = (id: string) => {
-        const product = products.find((option) => option.id === id);
-        if (!product) {
-            return;
+    const pick = (values: Partial<ProductAmountValues>) => {
+        for (const key of Object.keys(values) as Array<keyof ProductAmountValues>) {
+            setValue(`${path}.${key}`, values[key]!);
         }
-        const size = sizeForProduct(product);
-        setValue(`${path}.productId`, product.id);
-        setValue(`${path}.category`, product.category);
-        setValue(`${path}.sizeUnit`, size.sizeUnit);
-        setValue(`${path}.sizeAmount`, size.sizeAmount);
-        setValue(`${path}.productName`, product.name, { shouldValidate: true });
-    };
-    const createProduct = (name: string) => {
-        setValue(`${path}.productId`, "");
-        setValue(`${path}.category`, "");
-        setValue(`${path}.productName`, name, { shouldValidate: true });
+        void trigger(`${path}.productName`);
     };
 
     return (
         <fieldset className="space-y-3 rounded-sm border border-primary/25 p-3">
             <legend className="sr-only">Producto {number}</legend>
-            <div className="flex items-start gap-2">
-                <Field
-                    className="min-w-0 flex-1"
-                    error={itemErrors?.productName?.message}
-                    label={`Producto ${number}`}
-                >
-                    {(input) => (
-                        <Combobox
-                            control={input}
-                            label={`Producto ${number}`}
-                            onCreate={createProduct}
-                            onSelect={chooseProduct}
-                            options={products}
-                            placeholder="Elige o agrega"
-                            searchPlaceholder="Buscar producto"
-                            selectedId={item.productId}
-                            selectedName={item.productName}
-                        />
-                    )}
-                </Field>
-                {onRemove ? (
-                    <Button
-                        aria-label={`Quitar producto ${number}`}
-                        className="mt-6.5 size-11 hover:text-destructive"
-                        onClick={onRemove}
-                        size="icon"
-                        type="button"
-                        variant="ghost"
-                    >
-                        <Trash2 aria-hidden />
-                    </Button>
-                ) : null}
-            </div>
-            {isNewProduct ? (
-                <Field
-                    error={itemErrors?.category?.message}
-                    hint="Producto nuevo. Se guarda junto con el ticket."
-                    label="Categoría (opcional)"
-                >
-                    {(input) => (
-                        <CategoryInput {...input} {...register(`${path}.category`)} products={products} />
-                    )}
-                </Field>
-            ) : null}
-            <div className="grid grid-cols-[4.5rem_minmax(0,1fr)] gap-3 sm:grid-cols-[4.5rem_minmax(0,1fr)_minmax(0,1fr)]">
-                <Field error={itemErrors?.packages?.message} label="Paquetes">
-                    {(input) => (
-                        <Input
-                            {...input}
-                            {...register(`${path}.packages`)}
-                            className={fieldClass}
-                            inputMode="numeric"
-                        />
-                    )}
-                </Field>
-                <Field
-                    error={itemErrors?.sizeAmount?.message ?? itemErrors?.sizeUnit?.message}
-                    label="Contenido de cada uno"
-                >
-                    {(input) => (
-                        <div className="flex gap-2">
-                            <Input
-                                {...input}
-                                {...register(`${path}.sizeAmount`)}
-                                className={fieldClass}
-                                inputMode="decimal"
-                            />
-                            <select
-                                {...register(`${path}.sizeUnit`)}
-                                aria-invalid={Boolean(itemErrors?.sizeUnit)}
-                                aria-label={`Unidad del producto ${number}`}
-                                className={cn(selectClass, "w-20 shrink-0")}
-                            >
-                                {fixedUnit ? null : <option value="">—</option>}
-                                {units.map((key) => (
-                                    <option key={key} value={key}>
-                                        {sizeUnits[key].label}
-                                    </option>
-                                ))}
-                            </select>
-                        </div>
-                    )}
-                </Field>
+            <ProductAmountFields
+                action={
+                    onRemove ? (
+                        <Button
+                            aria-label={`Quitar producto ${number}`}
+                            className="mt-6.5 size-11 hover:text-destructive"
+                            onClick={onRemove}
+                            size="icon"
+                            type="button"
+                            variant="ghost"
+                        >
+                            <Trash2 aria-hidden />
+                        </Button>
+                    ) : null
+                }
+                errors={itemErrors}
+                inputs={{
+                    category: register(`${path}.category`),
+                    packages: register(`${path}.packages`),
+                    sizeAmount: register(`${path}.sizeAmount`),
+                    sizeUnit: register(`${path}.sizeUnit`),
+                }}
+                label={`Producto ${number}`}
+                newProductHint="Producto nuevo. Se guarda junto con el ticket."
+                onPick={pick}
+                products={products}
+                values={item}
+            >
                 <Field
                     className="col-span-2 sm:col-span-1"
                     error={itemErrors?.total?.message}
@@ -316,7 +245,7 @@ function TicketLine({ form, index, products, onRemove }: TicketLineProps) {
                         />
                     )}
                 </Field>
-            </div>
+            </ProductAmountFields>
             <div className="flex min-h-11 flex-wrap items-center justify-between gap-x-4 gap-y-1">
                 <Controller
                     control={control}

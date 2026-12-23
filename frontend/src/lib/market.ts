@@ -92,6 +92,14 @@ export function unitPrice(
     return (item.total_cents * sizeUnits[priceUnits[unit]].factor) / (item.packages * item.size);
 }
 
+/** What an amount costs at a price per kg, L or piece. */
+export function estimateCents(
+    item: { packages: number; size: number; unit: ProductUnit },
+    unitCents: number,
+): number {
+    return Math.round((unitCents * item.packages * item.size) / sizeUnits[priceUnits[item.unit]].factor);
+}
+
 /** "por L" */
 export function perUnitLabel(unit: ProductUnit): string {
     return `por ${sizeUnits[priceUnits[unit]].label}`;

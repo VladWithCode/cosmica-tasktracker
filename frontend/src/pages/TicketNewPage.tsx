@@ -55,7 +55,7 @@ export function TicketNewPage({ userId }: { userId: string }) {
                     glow="md"
                     subtitle={
                         initial.isRecovered
-                            ? "Recuperamos el ticket que dejaste sin guardar"
+                            ? "Tienes este ticket sin guardar"
                             : "Registra lo que compraste o los precios que viste"
                     }
                     title="Nueva compra"

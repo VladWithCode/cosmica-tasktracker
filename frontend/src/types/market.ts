@@ -71,11 +71,31 @@ export interface ProductPrices {
     current: ProductPrice[];
 }
 
-export interface TicketItemInput {
+export interface ShoppingItem {
+    product_id: string;
+    product_name: string;
+    unit: ProductUnit;
+    category: string;
+    packages: number;
+    size: number;
+    checked: boolean;
+}
+
+export interface ShoppingList {
+    items: ShoppingItem[];
+    /** What each store charges now for the products of the list. */
+    prices: ProductPrice[];
+}
+
+/** A product, by ID or as a new one, and how much of it. */
+export interface ProductAmountInput {
     product_id?: string;
     new_product?: { name: string; unit: ProductUnit; category: string };
     packages: number;
     size: number;
+}
+
+export interface TicketItemInput extends ProductAmountInput {
     total_cents: number;
     is_offer: boolean;
 }

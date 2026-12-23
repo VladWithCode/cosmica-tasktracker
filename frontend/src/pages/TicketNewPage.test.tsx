@@ -107,7 +107,7 @@ describe("<TicketNewPage />", () => {
         cleanup();
 
         open();
-        expect(await screen.findByText(/Recuperamos el ticket/)).toBeTruthy();
+        expect(await screen.findByText(/Tienes este ticket sin guardar/)).toBeTruthy();
         fireEvent.click(screen.getByRole("button", { name: "Guardar" }));
         await waitFor(() => expect(sent).toHaveLength(2));
         expect(sent[1]).toEqual(sent[0]);

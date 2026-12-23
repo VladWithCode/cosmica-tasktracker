@@ -34,6 +34,7 @@ import { Route as SchedulesIdRouteImport } from './routes/schedules/$id'
 import { Route as ProfileDriveRouteImport } from './routes/profile_.drive'
 import { Route as NotesHistoryRouteImport } from './routes/notes/history'
 import { Route as MarketNewRouteImport } from './routes/market/new'
+import { Route as MarketListRouteImport } from './routes/market/list'
 import { Route as MarketCatalogRouteImport } from './routes/market/catalog'
 import { Route as DashboardStatsRouteImport } from './routes/dashboard/stats'
 import { Route as AdminCharactersRouteImport } from './routes/admin/characters'
@@ -168,6 +169,11 @@ const MarketNewRoute = MarketNewRouteImport.update({
   path: '/new',
   getParentRoute: () => MarketRouteRoute,
 } as any)
+const MarketListRoute = MarketListRouteImport.update({
+  id: '/list',
+  path: '/list',
+  getParentRoute: () => MarketRouteRoute,
+} as any)
 const MarketCatalogRoute = MarketCatalogRouteImport.update({
   id: '/catalog',
   path: '/catalog',
@@ -226,6 +232,7 @@ export interface FileRoutesByFullPath {
   '/admin/characters': typeof AdminCharactersRoute
   '/dashboard/stats': typeof DashboardStatsRoute
   '/market/catalog': typeof MarketCatalogRoute
+  '/market/list': typeof MarketListRoute
   '/market/new': typeof MarketNewRoute
   '/notes/history': typeof NotesHistoryRoute
   '/profile/drive': typeof ProfileDriveRoute
@@ -256,6 +263,7 @@ export interface FileRoutesByTo {
   '/admin/characters': typeof AdminCharactersRoute
   '/dashboard/stats': typeof DashboardStatsRoute
   '/market/catalog': typeof MarketCatalogRoute
+  '/market/list': typeof MarketListRoute
   '/market/new': typeof MarketNewRoute
   '/notes/history': typeof NotesHistoryRoute
   '/profile/drive': typeof ProfileDriveRoute
@@ -292,6 +300,7 @@ export interface FileRoutesById {
   '/admin/characters': typeof AdminCharactersRoute
   '/dashboard/stats': typeof DashboardStatsRoute
   '/market/catalog': typeof MarketCatalogRoute
+  '/market/list': typeof MarketListRoute
   '/market/new': typeof MarketNewRoute
   '/notes/history': typeof NotesHistoryRoute
   '/profile_/drive': typeof ProfileDriveRoute
@@ -329,6 +338,7 @@ export interface FileRouteTypes {
     | '/admin/characters'
     | '/dashboard/stats'
     | '/market/catalog'
+    | '/market/list'
     | '/market/new'
     | '/notes/history'
     | '/profile/drive'
@@ -359,6 +369,7 @@ export interface FileRouteTypes {
     | '/admin/characters'
     | '/dashboard/stats'
     | '/market/catalog'
+    | '/market/list'
     | '/market/new'
     | '/notes/history'
     | '/profile/drive'
@@ -394,6 +405,7 @@ export interface FileRouteTypes {
     | '/admin/characters'
     | '/dashboard/stats'
     | '/market/catalog'
+    | '/market/list'
     | '/market/new'
     | '/notes/history'
     | '/profile_/drive'
@@ -608,6 +620,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof MarketNewRouteImport
       parentRoute: typeof MarketRouteRoute
     }
+    '/market/list': {
+      id: '/market/list'
+      path: '/list'
+      fullPath: '/market/list'
+      preLoaderRoute: typeof MarketListRouteImport
+      parentRoute: typeof MarketRouteRoute
+    }
     '/market/catalog': {
       id: '/market/catalog'
       path: '/catalog'
@@ -683,6 +702,7 @@ const DashboardRouteRouteWithChildren = DashboardRouteRoute._addFileChildren(
 
 interface MarketRouteRouteChildren {
   MarketCatalogRoute: typeof MarketCatalogRoute
+  MarketListRoute: typeof MarketListRoute
   MarketNewRoute: typeof MarketNewRoute
   MarketIndexRoute: typeof MarketIndexRoute
   MarketIdEditRoute: typeof MarketIdEditRoute
@@ -692,6 +712,7 @@ interface MarketRouteRouteChildren {
 
 const MarketRouteRouteChildren: MarketRouteRouteChildren = {
   MarketCatalogRoute: MarketCatalogRoute,
+  MarketListRoute: MarketListRoute,
   MarketNewRoute: MarketNewRoute,
   MarketIndexRoute: MarketIndexRoute,
   MarketIdEditRoute: MarketIdEditRoute,

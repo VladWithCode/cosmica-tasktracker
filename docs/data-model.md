@@ -78,6 +78,16 @@ without buying.
 - Stores and products with tickets are archived, not deleted.
 - The foreign keys include `user_id`, so a ticket cannot point to the rows of
   another account.
+- The current price of a product in a store is its newest regular price for
+  each package size (`currentPricesQuery`). An offer only counts when there is
+  no regular price. The app never recommends offers or prices older than 90
+  days (`frontend/src/lib/marketPrices.ts`).
+
+## `shopping_list_items`
+
+One list per user, with each product at most once. Saving a new purchase takes
+its products off the list if they were checked. Editing a purchase or saving a
+`price_check` does not. The list is short-lived, so backups leave it out.
 
 ## Deleting an account
 
@@ -100,7 +110,7 @@ Users download their routines, tasks, completions, notes, stores, products and t
 - Stores and products are also matched by name. When a product with the same name has another unit, the restored one is saved as `name (unit)`, because its sizes would be wrong otherwise.
 - A new column in these tables must be added to `internal/db/backup.go`; `TestBackupKnowsEveryColumn` fails until it is.
 - Raise `SchemaVersion` in `internal/backup/file.go` when older app versions could no longer restore the file correctly.
-- Passwords, sessions, sharing, push subscriptions, character models and the Google Drive connection are left out.
+- Passwords, sessions, sharing, push subscriptions, character models, the shopping list and the Google Drive connection are left out.
 
 ## `google_drive_connections`
 
