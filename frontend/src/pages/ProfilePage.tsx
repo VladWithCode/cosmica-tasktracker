@@ -4,6 +4,7 @@ import { Link } from "@tanstack/react-router";
 import { KeyRound, Loader2, LogOut, PersonStanding } from "lucide-react";
 import { AlliesWindow } from "@/components/profile/AlliesWindow";
 import { PasswordForm, ProfileForm } from "@/components/profile/AccountForms";
+import { BackupWindow } from "@/components/profile/BackupWindow";
 import { MessagesWindow } from "@/components/profile/MessagesWindow";
 import { Avatar } from "@/components/system/Avatar";
 import { Chip } from "@/components/system/Chip";
@@ -42,6 +43,7 @@ export function ProfilePage() {
             <MessagesWindow />
             <AlliesWindow />
             <NotificationSettings />
+            <BackupWindow />
             {profile ? <AccountWindow profile={profile} /> : null}
             {profile?.role === "superadmin" ? (
                 <Button asChild className="w-full" size="touch" variant="outline">

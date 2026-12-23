@@ -62,6 +62,16 @@ The table has database triggers that reject `UPDATE` and `DELETE`, so completed 
 
 The 3D model that a superadmin assigned to an account, stored as the GLB file itself. `user_id` is the primary key, so an account has at most one. An account without a row uses the default character, which the frontend ships. Deleting the account deletes its model. See [`character-models.md`](character-models.md).
 
+## Backups
+
+Users download their routines, tasks, completions and notes as one gzipped JSON file and restore it later (`/api/v1/backup/export`, `/preview`, `/restore`). Stats are not stored: they are recomputed from tasks and completions.
+
+- Restore only adds missing rows. It never changes or deletes existing ones, so a cancelled routine stays cancelled.
+- Every row is written under the signed-in user. An ID that belongs to another account is replaced by one derived from the user, so restoring twice adds nothing.
+- A new column in these tables must be added to `internal/db/backup.go`; `TestBackupKnowsEveryColumn` fails until it is.
+- Raise `SchemaVersion` in `internal/backup/file.go` when older app versions could no longer restore the file correctly.
+- Passwords, sessions, sharing, push subscriptions and character models are left out.
+
 ## Synchronization rules
 
 Synchronization is currently handled in repository/database write logic, not by database triggers:

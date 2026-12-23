@@ -1,0 +1,127 @@
+package backup
+
+import (
+	"bytes"
+	"compress/gzip"
+	"encoding/json"
+	"errors"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/vladwithcode/tasktracker/internal/db"
+)
+
+const (
+	scheduleID   = "11111111-1111-4111-8111-111111111111"
+	taskID       = "22222222-2222-4222-8222-222222222222"
+	completionID = "33333333-3333-4333-8333-333333333333"
+	noteID       = "44444444-4444-4444-8444-444444444444"
+)
+
+func validFile() *File {
+	now := time.Date(2026, 12, 22, 10, 0, 0, 0, time.UTC)
+	schedule := scheduleID
+	return NewFile(&db.BackupData{
+		Schedules: []db.BackupSchedule{{
+			ID: scheduleID, Title: "Leer", Frequency: "daily", Status: "active", Priority: "medium",
+			FrequencyConfig: json.RawMessage(`{"waterReminder":true}`), CreatedAt: now, UpdatedAt: now,
+		}},
+		Tasks: []db.BackupTask{{
+			ID: taskID, ScheduleID: &schedule, Status: "completed", Date: now, CreatedAt: now, UpdatedAt: now,
+		}},
+		Completions: []db.BackupCompletion{{ID: completionID, TaskID: taskID, CompletedAt: now}},
+		Notes:       []db.BackupNote{{ID: noteID, Content: "Nota", CreatedAt: now, UpdatedAt: now}},
+	}, now)
+}
+
+func encode(t *testing.T, file *File) []byte {
+	t.Helper()
+	var content bytes.Buffer
+	if err := Encode(&content, file); err != nil {
+		t.Fatalf("encode: %v", err)
+	}
+	return content.Bytes()
+}
+
+func TestDecodeAcceptsGzipAndPlainJSON(t *testing.T) {
+	plain, err := json.Marshal(validFile())
+	if err != nil {
+		t.Fatal(err)
+	}
+	for name, content := range map[string][]byte{"gzip": encode(t, validFile()), "plain": plain} {
+		file, err := Decode(bytes.NewReader(content))
+		if err != nil {
+			t.Fatalf("%s: %v", name, err)
+		}
+		if len(file.Schedules) != 1 || len(file.Tasks) != 1 || len(file.Completions) != 1 || len(file.Notes) != 1 {
+			t.Fatalf("%s: unexpected contents %+v", name, file.BackupData)
+		}
+	}
+}
+
+func TestDecodeRejectsInvalidFiles(t *testing.T) {
+	infinity := "infinity"
+	missing := "55555555-5555-4555-8555-555555555555"
+	cases := map[string]struct {
+		change func(*File)
+		want   error
+	}{
+		"other app":           {func(f *File) { f.App = "other" }, ErrInvalidFile},
+		"no version":          {func(f *File) { f.SchemaVersion = 0 }, ErrInvalidFile},
+		"newer version":       {func(f *File) { f.SchemaVersion = SchemaVersion + 1 }, ErrUnsupportedVersion},
+		"bad id":              {func(f *File) { f.Notes[0].ID = "x" }, ErrInvalidFile},
+		"duplicate id":        {func(f *File) { f.Notes = append(f.Notes, f.Notes[0]) }, ErrInvalidFile},
+		"unknown schedule":    {func(f *File) { f.Tasks[0].ScheduleID = &missing }, ErrInvalidFile},
+		"unknown task":        {func(f *File) { f.Completions[0].TaskID = missing }, ErrInvalidFile},
+		"infinite start date": {func(f *File) { f.Schedules[0].StartDate = &infinity }, ErrInvalidFile},
+		"missing task date":   {func(f *File) { f.Tasks[0].Date = time.Time{} }, ErrInvalidFile},
+	}
+	for name, test := range cases {
+		t.Run(name, func(t *testing.T) {
+			file := validFile()
+			test.change(file)
+			if _, err := Decode(bytes.NewReader(encode(t, file))); !errors.Is(err, test.want) {
+				t.Fatalf("error = %v, want %v", err, test.want)
+			}
+		})
+	}
+
+	for name, content := range map[string]string{"empty": "", "text": "hola", "truncated gzip": "\x1f\x8b\x08"} {
+		if _, err := Decode(strings.NewReader(content)); !errors.Is(err, ErrInvalidFile) {
+			t.Fatalf("%s: error = %v, want %v", name, err, ErrInvalidFile)
+		}
+	}
+}
+
+func TestDecodeLimitsDecompressedSize(t *testing.T) {
+	var content bytes.Buffer
+	compressed := gzip.NewWriter(&content)
+	chunk := bytes.Repeat([]byte(" "), 1<<20)
+	for written := 0; written <= maxContentBytes; written += len(chunk) {
+		if _, err := compressed.Write(chunk); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := compressed.Close(); err != nil {
+		t.Fatal(err)
+	}
+	if content.Len() > MaxUploadBytes {
+		t.Fatalf("fixture should pass the upload limit, got %d bytes", content.Len())
+	}
+	if _, err := Decode(&content); !errors.Is(err, ErrTooLarge) {
+		t.Fatalf("error = %v, want %v", err, ErrTooLarge)
+	}
+}
+
+func TestDecodeDropsNonBooleanWaterReminder(t *testing.T) {
+	file := validFile()
+	file.Schedules[0].FrequencyConfig = json.RawMessage(`{"waterReminder":"banana","glass":250}`)
+	decoded, err := Decode(bytes.NewReader(encode(t, file)))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := string(decoded.Schedules[0].FrequencyConfig); got != `{"glass":250}` {
+		t.Fatalf("frequency config = %s", got)
+	}
+}
