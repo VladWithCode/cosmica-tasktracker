@@ -36,25 +36,40 @@ export async function apiRequest<TData>(
         keepalive: method === "DELETE",
         ...encodeBody(body),
     });
-    const payload = (await response.json().catch(() => null)) as ApiResponse<TData> | null;
-
     if (!response.ok) {
-        throw new ApiError(payload ? getApiError(payload, fallback) : fallback, {
-            status: response.status,
-            code: payload?.error,
-            fields: readFields(payload?.data),
-        });
+        throw await readError(response, fallback);
     }
 
+    const payload = (await response.json().catch(() => null)) as ApiResponse<TData> | null;
     return payload?.data ?? {};
+}
+
+/** Fetches a file; the name comes from the server when it sends one. */
+export async function apiDownload(path: string, { fallback }: { fallback: string }): Promise<File> {
+    const response = await apiFetch(path);
+    if (!response.ok) {
+        throw await readError(response, fallback);
+    }
+    const disposition = response.headers.get("Content-Disposition") ?? "";
+    const name = /filename="([^"]+)"/.exec(disposition)?.[1] ?? "descarga";
+    return new File([await response.blob()], name);
+}
+
+async function readError(response: Response, fallback: string) {
+    const payload = (await response.json().catch(() => null)) as ApiResponse<unknown> | null;
+    return new ApiError(payload ? getApiError(payload, fallback) : fallback, {
+        status: response.status,
+        code: payload?.error,
+        fields: readFields(payload?.data),
+    });
 }
 
 function encodeBody(body: unknown): RequestInit {
     if (body === undefined) {
         return {};
     }
-    // The browser writes the multipart header itself, with the boundary it chose.
-    return body instanceof FormData
+    // The browser writes the header itself: the multipart boundary, or the file's own type.
+    return body instanceof FormData || body instanceof Blob
         ? { body }
         : { body: JSON.stringify(body), headers: { "Content-Type": "application/json" } };
 }
