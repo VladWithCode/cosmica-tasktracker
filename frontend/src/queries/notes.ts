@@ -8,7 +8,7 @@ import {
     updateNote,
 } from "@/services/notes";
 import { removeWithUndo } from "@/lib/removeWithUndo";
-import type { Note } from "@/types/note";
+import type { Note, NoteInput } from "@/types/note";
 import { queryClient } from "./queryClient";
 
 export const NotesQueryKeys = {
@@ -61,12 +61,12 @@ function invalidateNotes() {
 }
 
 export const createNoteMutationOpts = mutationOptions({
-    mutationFn: (content: string) => createNote(content),
+    mutationFn: (input: NoteInput) => createNote(input),
     onSuccess: () => void invalidateNotes(),
 });
 
 export const updateNoteMutationOpts = mutationOptions({
-    mutationFn: ({ id, content }: { id: string; content: string }) => updateNote(id, content),
+    mutationFn: ({ id, input }: { id: string; input: NoteInput }) => updateNote(id, input),
     onSuccess: (note) => {
         queryClient.setQueryData(NotesQueryKeys.detail(note.id), note);
         void invalidateNotes();

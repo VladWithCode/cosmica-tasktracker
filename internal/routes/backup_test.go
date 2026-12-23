@@ -138,9 +138,9 @@ func seedBackupAccount(t *testing.T, router *gin.Engine, cookie *http.Cookie, us
 	execBackupSQL(t, `UPDATE tasks SET status = 'dismissed', status_level = 'dismissed' WHERE user_id = $1 AND status_level = 'skipped'`, userID)
 	execBackupSQL(t, `INSERT INTO task_completions (task_id, user_id, completed_at, count)
 		SELECT id, user_id, completed_at, 1 FROM tasks WHERE user_id = $1 AND status_level = 'completed'`, userID)
-	execBackupSQL(t, `INSERT INTO notes (user_id, content, created_at, updated_at) VALUES
-		($1, 'Primera nota', now() - interval '10 days', now() - interval '9 days'),
-		($1, 'Segunda nota', now() - interval '5 days', now() - interval '5 days')`, userID)
+	execBackupSQL(t, `INSERT INTO notes (user_id, title, content, created_at, updated_at) VALUES
+		($1, 'Con título', 'Primera nota', now() - interval '10 days', now() - interval '9 days'),
+		($1, '', 'Segunda nota', now() - interval '5 days', now() - interval '5 days')`, userID)
 
 	saveTicket(t, router, cookie, uuid.NewString(), ticketPayload("Walmart", "2026-11-02",
 		newItem("Leche Lala", "ml", 2, 1500, 7800), newItem("Jitomate", "g", 1, 1340, 4409)))

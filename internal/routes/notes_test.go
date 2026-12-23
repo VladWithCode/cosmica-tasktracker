@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/http"
+	"strings"
 	"testing"
 	"time"
 
@@ -18,6 +19,7 @@ type noteResponse struct {
 		Note struct {
 			ID        string `json:"id"`
 			UserID    string `json:"user_id"`
+			Title     string `json:"title"`
 			Content   string `json:"content"`
 			CreatedAt string `json:"created_at"`
 			UpdatedAt string `json:"updated_at"`
@@ -136,6 +138,55 @@ func TestNotesEmptyContentRejected(t *testing.T) {
 			t.Fatalf("empty content %q: expected 400 got %d body=%s", c, status, body)
 		}
 	}
+}
+
+func TestNotesTitle(t *testing.T) {
+	router := setupAuthRouteTest(t)
+	username := fmt.Sprintf("notes_title_%d", time.Now().UnixNano()%1_000_000_000)
+	cleanupNotesUser(t, username)
+	t.Cleanup(func() { cleanupNotesUser(t, username) })
+	cookie := registerNotesUser(t, router, username)
+
+	send := func(method, path string, payload map[string]any, wantStatus int) noteResponse {
+		t.Helper()
+		status, body, _, _ := performJSONPayload(router, method, path, payload, []*http.Cookie{cookie})
+		if status != wantStatus {
+			t.Fatalf("%s %s status = %d, want %d, body = %s", method, path, status, wantStatus, body)
+		}
+		var response noteResponse
+		if err := json.Unmarshal([]byte(body), &response); err != nil {
+			t.Fatal(err)
+		}
+		return response
+	}
+	longest := strings.Repeat("ñ", db.NoteTitleMaxLength)
+
+	if note := send(http.MethodPost, "/api/v1/notes", map[string]any{"content": "x"}, http.StatusCreated).Data.Note; note.Title != "" {
+		t.Fatalf("title = %q, want none", note.Title)
+	}
+	note := send(http.MethodPost, "/api/v1/notes", map[string]any{"title": "  Ideas\n para  el viaje ", "content": "x"}, http.StatusCreated).Data.Note
+	if note.Title != "Ideas para el viaje" {
+		t.Fatalf("title = %q", note.Title)
+	}
+	send(http.MethodPost, "/api/v1/notes", map[string]any{"title": longest + "ñ", "content": "x"}, http.StatusBadRequest)
+
+	path := "/api/v1/notes/" + note.ID
+	steps := []struct {
+		name    string
+		payload map[string]any
+		want    string
+	}{
+		{"without title keeps it", map[string]any{"content": "y"}, "Ideas para el viaje"},
+		{"longest title", map[string]any{"title": longest, "content": "y"}, longest},
+		{"empty title removes it", map[string]any{"title": "", "content": "y"}, ""},
+	}
+	for _, step := range steps {
+		send(http.MethodPut, path, step.payload, http.StatusOK)
+		if got := send(http.MethodGet, path, nil, http.StatusOK).Data.Note.Title; got != step.want {
+			t.Fatalf("%s: title = %q, want %q", step.name, got, step.want)
+		}
+	}
+	send(http.MethodPut, path, map[string]any{"title": longest + "ñ", "content": "y"}, http.StatusBadRequest)
 }
 
 func TestNotesInvalidDateRejected(t *testing.T) {

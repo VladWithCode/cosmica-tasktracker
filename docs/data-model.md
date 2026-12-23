@@ -112,6 +112,10 @@ Users download their routines, tasks, completions, notes, stores, products, tick
 - Raise `SchemaVersion` in `internal/backup/file.go` when older app versions could no longer restore the file correctly.
 - Passwords, sessions, sharing, push subscriptions, character models and the Google Drive connection are left out.
 
+## Notes
+
+`title` is optional: an empty string means the note has none. It is one line of at most 120 characters. `PUT /api/v1/notes/:id` keeps the current title when the request does not send one.
+
 ## `google_drive_connections`
 
 The Google Drive that an account saves its backups to, at most one per account. `refresh_token` is encrypted with `DRIVE_TOKEN_KEY`; never store or log the plain value. `next_backup_at` is when the scheduler makes the next automatic backup; `backup_problem` is what the user was told while they fail. See [`google-drive.md`](google-drive.md).

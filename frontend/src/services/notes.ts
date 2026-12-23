@@ -1,7 +1,7 @@
 import { apiFetch } from "@/lib/apiFetch";
 import type { ApiResponse } from "@/types/api";
 import { getApiError } from "@/types/api";
-import type { Note, NoteHistoryRange } from "@/types/note";
+import type { Note, NoteHistoryRange, NoteInput } from "@/types/note";
 
 interface NoteData {
     note: Note;
@@ -47,9 +47,9 @@ export async function getNote(id: string): Promise<Note> {
     return data.data.note;
 }
 
-export async function createNote(content: string): Promise<Note> {
+export async function createNote(input: NoteInput): Promise<Note> {
     const response = await apiFetch("/api/v1/notes", {
-        body: JSON.stringify({ content }),
+        body: JSON.stringify(input),
         credentials: "include",
         headers: { "Content-Type": "application/json" },
         method: "POST",
@@ -64,9 +64,9 @@ export async function createNote(content: string): Promise<Note> {
     return data.data.note;
 }
 
-export async function updateNote(id: string, content: string): Promise<Note> {
+export async function updateNote(id: string, input: NoteInput): Promise<Note> {
     const response = await apiFetch(`/api/v1/notes/${id}`, {
-        body: JSON.stringify({ content }),
+        body: JSON.stringify(input),
         credentials: "include",
         headers: { "Content-Type": "application/json" },
         method: "PUT",

@@ -11,6 +11,9 @@ export function NoteCard({ note }: { note: Note }) {
 
     return (
         <article className="relative rounded-sm border border-primary/25 bg-card p-4 transition-colors duration-150 hover:border-primary/50">
+            {note.title ? (
+                <h3 className="mb-1 break-words text-base font-semibold text-foreground">{note.title}</h3>
+            ) : null}
             <p className="line-clamp-6 whitespace-pre-wrap break-words text-base text-foreground">{note.content}</p>
             <div className="mt-2 flex items-center justify-between gap-3">
                 <p className="text-sm tabular-nums text-muted-foreground">
