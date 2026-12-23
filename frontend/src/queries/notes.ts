@@ -1,13 +1,16 @@
 import { mutationOptions, queryOptions } from "@tanstack/react-query";
+import { toast } from "sonner";
 import {
     createNote,
     deleteNote,
+    downloadNotes,
     getNote,
     getNotes,
     getNotesHistory,
     updateNote,
 } from "@/services/notes";
 import { removeWithUndo } from "@/lib/removeWithUndo";
+import { saveFile } from "@/lib/saveFile";
 import type { Note, NoteInput } from "@/types/note";
 import { queryClient } from "./queryClient";
 
@@ -70,6 +73,14 @@ export const updateNoteMutationOpts = mutationOptions({
     onSuccess: (note) => {
         queryClient.setQueryData(NotesQueryKeys.detail(note.id), note);
         void invalidateNotes();
+    },
+});
+
+export const exportNotesMutationOpts = mutationOptions({
+    mutationFn: (range: { from: string; to: string } | null) => downloadNotes(range),
+    onSuccess: (file) => {
+        saveFile(file);
+        toast.success("Notas exportadas.");
     },
 });
 

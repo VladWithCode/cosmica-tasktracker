@@ -1,9 +1,11 @@
 package routes
 
 import (
+	"bytes"
 	"errors"
 	"fmt"
 	"log"
+	"net/http"
 	"strings"
 	"time"
 
@@ -12,6 +14,7 @@ import (
 	"github.com/vladwithcode/tasktracker/internal/auth"
 	"github.com/vladwithcode/tasktracker/internal/db"
 	"github.com/vladwithcode/tasktracker/internal/httpx"
+	"github.com/vladwithcode/tasktracker/internal/notes"
 )
 
 type noteRequest struct {
@@ -26,6 +29,7 @@ var noteTitleTooLongMessage = fmt.Sprintf("El título no puede tener más de %d 
 func registerNotesRoutes(router *gin.RouterGroup) {
 	router.GET("/notes", GetNotes)
 	router.GET("/notes/history", GetNotesHistory)
+	router.GET("/notes/export", ExportNotes)
 	router.GET("/notes/:id", GetNote)
 	router.POST("/notes", CreateNote)
 	router.PUT("/notes/:id", UpdateNote)
@@ -81,6 +85,80 @@ func GetNotesHistory(c *gin.Context) {
 	}
 
 	httpx.OK(c, gin.H{"history": history}, "Historial de notas obtenido")
+}
+
+// ExportNotes downloads the user's notes as a zip of text files.
+// Query: ?from=YYYY-MM-DD&to=YYYY-MM-DD, both days included. Without them, all
+// notes are exported.
+func ExportNotes(c *gin.Context) {
+	authData, err := auth.GetAuth(c)
+	if err != nil {
+		httpx.Unauthorized(c, "No autorizado")
+		return
+	}
+
+	from, to, err := parseExportRange(c)
+	if err != nil {
+		httpx.BadRequest(c, err.Error())
+		return
+	}
+
+	exported, err := db.GetNotesForExport(c.Request.Context(), authData.ID, from, to)
+	if err != nil {
+		log.Printf("notes: export error: %v", err)
+		httpx.ServerError(c, "Error al exportar notas")
+		return
+	}
+	if len(exported) == 0 {
+		message := "No tienes notas para exportar"
+		if from != nil {
+			message = "No hay notas para exportar en esas fechas"
+		}
+		httpx.NotFound(c, message)
+		return
+	}
+
+	var content bytes.Buffer
+	if err := notes.WriteArchive(&content, exported); err != nil {
+		log.Printf("notes: export archive error: %v", err)
+		httpx.ServerError(c, "Error al exportar notas")
+		return
+	}
+
+	c.Header("Content-Disposition", fmt.Sprintf(`attachment; filename="%s"`, exportFilename(from, to)))
+	c.Header("Cache-Control", "no-store")
+	c.Data(http.StatusOK, "application/zip", content.Bytes())
+}
+
+// parseExportRange returns nil dates when the request has none. Unlike
+// parseDateRange, it has no default and no maximum length.
+func parseExportRange(c *gin.Context) (*time.Time, *time.Time, error) {
+	fromValue, toValue := strings.TrimSpace(c.Query("from")), strings.TrimSpace(c.Query("to"))
+	if fromValue == "" && toValue == "" {
+		return nil, nil, nil
+	}
+	from, err := parseDateOnly(fromValue)
+	if err != nil {
+		return nil, nil, errors.New("Fecha inicial inválida")
+	}
+	to, err := parseDateOnly(toValue)
+	if err != nil {
+		return nil, nil, errors.New("Fecha final inválida")
+	}
+	if from.After(to) {
+		return nil, nil, errors.New("La fecha inicial no puede ser posterior a la fecha final")
+	}
+	return &from, &to, nil
+}
+
+func exportFilename(from *time.Time, to *time.Time) string {
+	if from == nil || to == nil {
+		return fmt.Sprintf("cosmica-notas-%s.zip", time.Now().Format(time.DateOnly))
+	}
+	if from.Equal(*to) {
+		return fmt.Sprintf("cosmica-notas-del-%s.zip", from.Format(time.DateOnly))
+	}
+	return fmt.Sprintf("cosmica-notas-%s-a-%s.zip", from.Format(time.DateOnly), to.Format(time.DateOnly))
 }
 
 // GetNote returns a single note owned by the authenticated user.

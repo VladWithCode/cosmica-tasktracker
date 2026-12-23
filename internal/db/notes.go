@@ -84,6 +84,31 @@ func GetNotesByDate(ctx context.Context, userID string, date time.Time) ([]Note,
 	return collectNotes(rows)
 }
 
+// GetNotesForExport returns the user's notes from oldest to newest, limited to
+// the days from and to, both included, unless they are nil. Days are counted
+// with the same DATE(created_at) expression GetNotesByDate filters on.
+func GetNotesForExport(ctx context.Context, userID string, from *time.Time, to *time.Time) ([]Note, error) {
+	conn, err := GetConn(ctx)
+	if err != nil {
+		return nil, err
+	}
+	defer conn.Release()
+
+	rows, err := conn.Query(ctx,
+		`SELECT `+noteColumns+`
+		 FROM notes
+		 WHERE user_id = $1
+		   AND ($2::date IS NULL OR DATE(created_at) >= $2::date)
+		   AND ($3::date IS NULL OR DATE(created_at) <= $3::date)
+		 ORDER BY created_at, id`,
+		userID, from, to,
+	)
+	if err != nil {
+		return nil, err
+	}
+	return collectNotes(rows)
+}
+
 // NoteHistoryDay is the note count for a single local calendar day.
 type NoteHistoryDay struct {
 	Date  string `json:"date"`

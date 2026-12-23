@@ -1,3 +1,4 @@
+import { apiDownload } from "@/lib/api";
 import { apiFetch } from "@/lib/apiFetch";
 import type { ApiResponse } from "@/types/api";
 import { getApiError } from "@/types/api";
@@ -33,6 +34,12 @@ export async function getNotesHistory(range: { from: string; to: string }): Prom
         throw new Error(getApiError(data, "Error al obtener historial de notas"));
     }
     return data.data?.history ?? { from: range.from, to: range.to, days: [] };
+}
+
+/** A zip of text files, with the notes of every day when there is no range. */
+export function downloadNotes(range: { from: string; to: string } | null): Promise<File> {
+    const query = range ? `?${new URLSearchParams(range).toString()}` : "";
+    return apiDownload(`/api/v1/notes/export${query}`, { fallback: "No se pudieron exportar las notas." });
 }
 
 export async function getNote(id: string): Promise<Note> {

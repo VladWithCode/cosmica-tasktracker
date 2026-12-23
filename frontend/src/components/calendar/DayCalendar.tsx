@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import { firstOfMonth, MarkedCalendar, monthGridRange } from "@/components/calendar/MarkedCalendar";
 import { SystemWindow } from "@/components/system/SystemWindow";
 import { Button } from "@/components/ui/button";
@@ -18,6 +18,8 @@ interface DayCalendarProps {
     onMonthChange: (month: Date) => void;
     onSelectDate: (date: string) => void;
     markers: DayMarkers;
+    /** Shown under the calendar. */
+    children?: ReactNode;
 }
 
 export function DayCalendar({
@@ -27,6 +29,7 @@ export function DayCalendar({
     onMonthChange,
     onSelectDate,
     markers,
+    children,
 }: DayCalendarProps) {
     const today = todayDateString();
     const year = parseDateString(today).getFullYear();
@@ -63,6 +66,7 @@ export function DayCalendar({
                         No se pudo cargar la actividad del mes. Los días se pueden abrir igual.
                     </p>
                 ) : null}
+                {children}
             </SystemWindow>
         </main>
     );
