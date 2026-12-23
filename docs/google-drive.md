@@ -8,12 +8,24 @@ Do this once, in the [Google Cloud console](https://console.cloud.google.com/), 
 
 1. Create a project.
 2. **APIs & Services › Library**: enable **Google Drive API**.
-3. **Google Auth Platform**: fill in the app name and contact email, and choose **External** users.
+3. **Google Auth Platform › Branding**: fill in the app name and contact email, add `<domain>` as an authorized domain, and use these addresses:
+   - Home page: `https://<domain>/about.html`. Google does not accept a page that is only a login.
+   - Privacy policy: `https://<domain>/privacy.html`
+   - Terms of service: `https://<domain>/terms.html`
+
+   Choose **External** users.
 4. **Data access**: add only the scope `https://www.googleapis.com/auth/drive.file`. It reaches only the files that the app creates, and Google does not class it as sensitive.
 5. **Clients**: create an OAuth client of type **Web application** with these authorized redirect URIs. They must match exactly:
    - `http://localhost:3000/profile/drive` for development
    - `https://<domain>/profile/drive` for production. A plain IP address does not work.
-6. **Audience**: publish the app to production. While it is in testing, only listed test users can connect, and Google ends each connection after 7 days.
+6. Verify that you own `<domain>` in [Google Search Console](https://search.google.com/search-console), with an account that is owner or editor of the project.
+7. **Audience**: publish the app to production, once the public pages are deployed (see below). While it is in testing, only listed test users can connect, and Google ends each connection after 7 days.
+
+## Public pages
+
+`frontend/public/about.html`, `privacy.html` and `terms.html` are plain HTML, so Google and anyone else can read them without an account or JavaScript.
+
+- Update the policy and its date when the app starts to use new data, or the same data for something else.
 
 ## Set up the server
 

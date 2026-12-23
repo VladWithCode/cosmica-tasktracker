@@ -467,6 +467,8 @@ Copy table (extend per screen during implementation):
 | Notifications | `[ MENSAJES DEL SISTEMA ]` |
 | Sharing settings | `[ ALIADOS ]` · "Comparte tus misiones" |
 | Backup | `[ RESPALDO ]` · "Guarda o recupera tus rutinas, notas e historial" |
+| Delete account | `[ ELIMINAR CUENTA ]` · alert window, confirmed with the password |
+| Public pages | "Acerca de", "Privacidad" and "Términos" use plain language, not the game voice, because they must be clear to anyone |
 | Drive backups | `[ RESPALDOS EN DRIVE ]` · "Respaldar ahora" / "Ver respaldos" / "Reconectar" |
 | Shared user view | `[ ALIADO: <nombre> ]` |
 | Today view toggle | "Lista" / "Línea de tiempo" |

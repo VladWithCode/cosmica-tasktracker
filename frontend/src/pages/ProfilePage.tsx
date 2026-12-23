@@ -1,9 +1,10 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { KeyRound, Loader2, LogOut, PersonStanding } from "lucide-react";
+import { KeyRound, Loader2, LogOut, PersonStanding, Trash2 } from "lucide-react";
+import { LegalLinks } from "@/components/layout/LegalLinks";
 import { AlliesWindow } from "@/components/profile/AlliesWindow";
-import { PasswordForm, ProfileForm } from "@/components/profile/AccountForms";
+import { DeleteAccountForm, PasswordForm, ProfileForm } from "@/components/profile/AccountForms";
 import { BackupWindow } from "@/components/profile/BackupWindow";
 import { MessagesWindow } from "@/components/profile/MessagesWindow";
 import { Avatar } from "@/components/system/Avatar";
@@ -68,6 +69,7 @@ export function ProfilePage() {
                 )}
                 Desconectar
             </Button>
+            <LegalLinks />
         </main>
     );
 }
@@ -106,6 +108,7 @@ function PlayerWindow({ profile }: { profile: UserProfile }) {
 
 function AccountWindow({ profile }: { profile: UserProfile }) {
     const [isChangingPassword, setIsChangingPassword] = useState(false);
+    const [isDeleting, setIsDeleting] = useState(false);
 
     return (
         <SystemWindow glow="none" subtitle="Nombre, correo y contraseña" title="Datos del jugador">
@@ -120,6 +123,16 @@ function AccountWindow({ profile }: { profile: UserProfile }) {
                 <KeyRound aria-hidden />
                 Cambiar contraseña
             </Button>
+            <Button
+                className="mt-3 w-full"
+                onClick={() => setIsDeleting(true)}
+                size="touch"
+                type="button"
+                variant="outline-destructive"
+            >
+                <Trash2 aria-hidden />
+                Eliminar cuenta
+            </Button>
             <SystemDialog
                 description="Escribe la actual y elige una nueva."
                 onOpenChange={setIsChangingPassword}
@@ -127,6 +140,15 @@ function AccountWindow({ profile }: { profile: UserProfile }) {
                 title="Cambiar contraseña"
             >
                 <PasswordForm onDone={() => setIsChangingPassword(false)} />
+            </SystemDialog>
+            <SystemDialog
+                description="Es definitivo: no se puede deshacer."
+                onOpenChange={setIsDeleting}
+                open={isDeleting}
+                title="Eliminar cuenta"
+                variant="alert"
+            >
+                <DeleteAccountForm />
             </SystemDialog>
         </SystemWindow>
     );

@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { LegalLinks } from "@/components/layout/LegalLinks";
 import { ThemeToggle } from "@/components/layout/ThemeToggle";
 import { SystemWindow } from "@/components/system/SystemWindow";
 
@@ -26,7 +27,10 @@ export function AccessScreen({ title, subtitle, footer, children }: AccessScreen
                 <SystemWindow glow="md" subtitle={subtitle} title={title}>
                     {children}
                 </SystemWindow>
-                <p className="text-center text-sm text-muted-foreground">{footer}</p>
+                <div className="text-center text-sm text-muted-foreground">
+                    <p>{footer}</p>
+                    <LegalLinks />
+                </div>
             </div>
         </main>
     );

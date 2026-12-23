@@ -12,9 +12,14 @@ import (
 	usersvc "github.com/vladwithcode/tasktracker/internal/users"
 )
 
+type deleteAccountRequest struct {
+	Password string `json:"password" binding:"required"`
+}
+
 func registerUserRoutes(router *gin.RouterGroup) {
 	router.GET("/profile", GetProfile)
 	router.PUT("/profile", UpdateProfile)
+	router.DELETE("/profile", DeleteOwnAccount)
 
 	// Admin routes
 	router.Use(auth.RequireAccessLevel(auth.AccessLevelAdmin))
@@ -94,6 +99,46 @@ func UpdateProfile(c *gin.Context) {
 	httpx.OK(c, gin.H{"profile": profile}, "Perfil actualizado")
 }
 
+func DeleteOwnAccount(c *gin.Context) {
+	authData, err := auth.GetAuth(c)
+	if err != nil {
+		httpx.ServerError(c, "Error inesperado")
+		return
+	}
+
+	var request deleteAccountRequest
+	if err := c.ShouldBindJSON(&request); err != nil {
+		httpx.BadRequest(c, "Escribe tu contraseña")
+		return
+	}
+
+	service := usersvc.NewService(usersvc.NewRepository())
+	if err := service.DeleteOwnAccount(c.Request.Context(), authData.ID, request.Password); err != nil {
+		rejectAccountDeletion(c, err)
+		return
+	}
+
+	clearAuthCookie(c)
+	clearRefreshCookie(c)
+	httpx.OK(c, nil, "Cuenta eliminada")
+}
+
+func rejectAccountDeletion(c *gin.Context, err error) {
+	switch {
+	case errors.Is(err, usersvc.ErrNotFound):
+		httpx.NotFound(c, "Usuario no encontrado")
+	case errors.Is(err, usersvc.ErrForbidden):
+		httpx.Forbidden(c, "No tienes permisos para borrar este usuario")
+	case errors.Is(err, usersvc.ErrWrongPassword):
+		httpx.ErrorCode(c, http.StatusBadRequest, "wrong_password", "La contraseña es incorrecta")
+	case errors.Is(err, usersvc.ErrLastSuperAdmin):
+		httpx.Conflict(c, "last_superadmin", "Es la única cuenta de superadministrador, así que no se puede eliminar")
+	default:
+		log.Printf("failed to delete account: %v", err)
+		httpx.ServerError(c, "No se pudo eliminar la cuenta")
+	}
+}
+
 // Admin routes
 func CreateUser(c *gin.Context) {
 	user := db.User{}
@@ -140,21 +185,14 @@ func DeleteUser(c *gin.Context) {
 	service := usersvc.NewService(usersvc.NewRepository())
 	isSameUser, err := service.DeleteUser(c.Request.Context(), sessionAuth, userID)
 	if err != nil {
-		if errors.Is(err, usersvc.ErrNotFound) {
-			httpx.NotFound(c, "Usuario no encontrado")
-			return
-		}
-		if errors.Is(err, usersvc.ErrForbidden) {
-			httpx.Forbidden(c, "No tienes permisos para borrar este usuario")
-			return
-		}
-		httpx.ServerError(c, "Error inesperado")
+		rejectAccountDeletion(c, err)
 		return
 	}
 
 	// Logout if deleting current user
 	if isSameUser {
-		c.SetCookie("auth_token", "", -1, "/", "", false, true)
+		clearAuthCookie(c)
+		clearRefreshCookie(c)
 	}
 
 	httpx.OK(c, gin.H{}, "Usuario borrado")

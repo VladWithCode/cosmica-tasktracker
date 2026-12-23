@@ -220,6 +220,8 @@ func UpdateUserPassword(ctx context.Context, userID string, hashedPassword strin
 	return err
 }
 
+// DeleteUser removes the account and everything it owns. Routines it created for
+// other people stay with them.
 func DeleteUser(ctx context.Context, userID string) error {
 	conn, err := GetConn(ctx)
 	if err != nil {
@@ -227,12 +229,47 @@ func DeleteUser(ctx context.Context, userID string) error {
 	}
 	defer conn.Release()
 
-	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	ctx, cancel := context.WithTimeout(ctx, 30*time.Second)
 	defer cancel()
 
-	_, err = conn.Exec(ctx, `DELETE FROM users WHERE id = $1`, userID)
+	tx, err := conn.Begin(ctx)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback(ctx)
 
-	return err
+	for _, query := range []string{
+		// Keeps the task generator from adding rows meanwhile.
+		`SELECT 1 FROM users WHERE id = $1 FOR UPDATE`,
+		`SELECT set_config('app.deleted_user', $1::uuid::text, true)`,
+		`UPDATE schedule_tasks SET created_by = user_id WHERE created_by = $1 AND user_id <> $1`,
+		`DELETE FROM task_completions WHERE user_id = $1`,
+		`DELETE FROM tasks WHERE user_id = $1`,
+		`DELETE FROM schedule_tasks WHERE user_id = $1`,
+		`DELETE FROM users WHERE id = $1`,
+	} {
+		if _, err := tx.Exec(ctx, query, userID); err != nil {
+			return err
+		}
+	}
+	return tx.Commit(ctx)
+}
+
+// IsLastSuperAdmin reports whether the account is the only superadmin left.
+func IsLastSuperAdmin(ctx context.Context, userID string) (bool, error) {
+	conn, err := GetConn(ctx)
+	if err != nil {
+		return false, err
+	}
+	defer conn.Release()
+
+	var isLast bool
+	err = conn.QueryRow(ctx,
+		`SELECT EXISTS (SELECT 1 FROM users WHERE id = $1 AND role = $2)
+			AND NOT EXISTS (SELECT 1 FROM users WHERE id <> $1 AND role = $2)`,
+		userID, RoleSuperAdmin,
+	).Scan(&isLast)
+	return isLast, err
 }
 
 func nullableText(value string) interface{} {

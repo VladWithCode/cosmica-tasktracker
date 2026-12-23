@@ -1,9 +1,12 @@
+import { useState } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
+import { Loader2 } from "lucide-react";
 import { useForm } from "react-hook-form";
 import { Field, fieldClass } from "@/components/system/Field";
 import { FormError } from "@/components/system/FormError";
 import { PasswordInput } from "@/components/system/PasswordInput";
 import { SubmitButton } from "@/components/system/SubmitButton";
+import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ApiError } from "@/lib/api";
 import { setServerErrors } from "@/lib/formErrors";
@@ -13,7 +16,7 @@ import {
     type PasswordValues,
     type ProfileValues,
 } from "@/lib/schemas/account";
-import { useChangePassword } from "@/queries/auth";
+import { useChangePassword, useDeleteAccount } from "@/queries/auth";
 import { useUpdateProfile } from "@/queries/profile";
 import type { UserProfile } from "@/types/profile";
 
@@ -123,6 +126,50 @@ export function PasswordForm({ onDone }: { onDone: () => void }) {
             <SubmitButton className="w-full" pending={changePassword.isPending}>
                 Cambiar contraseña
             </SubmitButton>
+        </form>
+    );
+}
+
+export function DeleteAccountForm() {
+    const [password, setPassword] = useState("");
+    const deleteAccount = useDeleteAccount();
+    const { error, isPending } = deleteAccount;
+    const isWrongPassword = error instanceof ApiError && error.code === "wrong_password";
+
+    return (
+        <form
+            className="space-y-4"
+            onSubmit={(event) => {
+                event.preventDefault();
+                deleteAccount.mutate(password);
+            }}
+        >
+            <p className="text-sm text-foreground">
+                Se borran tus misiones, habilidades, bitácora, historial y accesos compartidos. Si
+                quieres conservar una copia, descarga un respaldo antes. Los que guardaste en Google
+                Drive siguen ahí.
+            </p>
+            <FormError message={isWrongPassword ? undefined : error?.message} />
+            <Field error={isWrongPassword ? error.message : undefined} label="Tu contraseña">
+                {(control) => (
+                    <PasswordInput
+                        {...control}
+                        autoComplete="current-password"
+                        onChange={(event) => setPassword(event.target.value)}
+                        value={password}
+                    />
+                )}
+            </Field>
+            <Button
+                className="w-full"
+                disabled={!password || isPending}
+                size="touch"
+                type="submit"
+                variant="destructive"
+            >
+                {isPending ? <Loader2 aria-hidden className="animate-spin" /> : null}
+                Eliminar mi cuenta
+            </Button>
         </form>
     );
 }

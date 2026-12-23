@@ -59,6 +59,22 @@ export function useLogout() {
     });
 }
 
+export function useDeleteAccount() {
+    const changeSession = useChangeSession();
+    return useMutation({
+        mutationFn: (password: string) =>
+            apiRequest("/api/v1/profile", {
+                method: "DELETE",
+                body: { password },
+                fallback: "No se pudo eliminar la cuenta.",
+            }),
+        onSuccess: () => {
+            changeSession("/login");
+            toast.success("Cuenta eliminada.");
+        },
+    });
+}
+
 export function useChangePassword() {
     return useMutation({
         mutationFn: (input: { current_password: string; new_password: string }) =>

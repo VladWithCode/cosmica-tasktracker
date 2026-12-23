@@ -11,6 +11,7 @@ type Repository interface {
 	Delete(ctx context.Context, userID string) error
 	GetByID(ctx context.Context, id string) (*db.User, error)
 	IsEmailTakenByOther(ctx context.Context, email string, userID string) (bool, error)
+	IsLastSuperAdmin(ctx context.Context, userID string) (bool, error)
 	Update(ctx context.Context, user *db.User) error
 }
 
@@ -34,6 +35,10 @@ func (r *DBRepository) GetByID(ctx context.Context, id string) (*db.User, error)
 
 func (r *DBRepository) IsEmailTakenByOther(ctx context.Context, email string, userID string) (bool, error) {
 	return db.EmailTakenByOtherUser(ctx, email, userID)
+}
+
+func (r *DBRepository) IsLastSuperAdmin(ctx context.Context, userID string) (bool, error) {
+	return db.IsLastSuperAdmin(ctx, userID)
 }
 
 func (r *DBRepository) Update(ctx context.Context, user *db.User) error {

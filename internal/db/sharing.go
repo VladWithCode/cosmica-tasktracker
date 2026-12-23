@@ -28,11 +28,11 @@ const (
 
 var ErrInvalidSharingAccessLevel = errors.New("invalid sharing access level")
 
+// SharingUser is what other people see of an account. It leaves out the email.
 type SharingUser struct {
 	ID       string `json:"id"`
 	Username string `json:"username"`
 	Fullname string `json:"fullname"`
-	Email    string `json:"email,omitempty"`
 }
 
 type TaskAccessGrant struct {
@@ -46,10 +46,8 @@ type TaskAccessGrant struct {
 	CanPing         bool               `json:"can_ping"`
 	OwnerUsername   string             `json:"owner_username,omitempty"`
 	OwnerFullname   string             `json:"owner_fullname,omitempty"`
-	OwnerEmail      string             `json:"owner_email,omitempty"`
 	GranteeUsername string             `json:"grantee_username,omitempty"`
 	GranteeFullname string             `json:"grantee_fullname,omitempty"`
-	GranteeEmail    string             `json:"grantee_email,omitempty"`
 	CreatedAt       time.Time          `json:"created_at"`
 	UpdatedAt       time.Time          `json:"updated_at"`
 	RevokedAt       *time.Time         `json:"revoked_at,omitempty"`
@@ -112,6 +110,8 @@ func ApplySharingAccessLevel(grant *TaskAccessGrant) {
 	}
 }
 
+// SearchSharingUsers finds people by part of their name or username, or by their
+// whole email. Matching part of an email would let anyone guess it bit by bit.
 func SearchSharingUsers(ctx context.Context, actorUserID string, query string, limit int) ([]SharingUser, error) {
 	conn, err := GetConn(ctx)
 	if err != nil {
@@ -125,22 +125,24 @@ func SearchSharingUsers(ctx context.Context, actorUserID string, query string, l
 	if limit <= 0 || limit > 20 {
 		limit = 10
 	}
-	search := "%" + strings.ToLower(strings.TrimSpace(query)) + "%"
+	text := strings.ToLower(strings.TrimSpace(query))
+	search := "%" + text + "%"
 	rows, err := conn.Query(
 		ctx,
-		`SELECT id, username, fullname, email
+		`SELECT id, username, fullname
 		 FROM users
 		 WHERE id <> $1
 		   AND (
 			 LOWER(username) LIKE $2
 			 OR LOWER(fullname) LIKE $2
-			 OR (email IS NOT NULL AND LOWER(email) LIKE $2)
+			 OR (email IS NOT NULL AND LOWER(email) = $4)
 		   )
 		 ORDER BY username ASC
 		 LIMIT $3`,
 		actorUserID,
 		search,
 		limit,
+		text,
 	)
 	if err != nil {
 		return nil, err
@@ -150,12 +152,8 @@ func SearchSharingUsers(ctx context.Context, actorUserID string, query string, l
 	users := []SharingUser{}
 	for rows.Next() {
 		var user SharingUser
-		var email sql.NullString
-		if err := rows.Scan(&user.ID, &user.Username, &user.Fullname, &email); err != nil {
+		if err := rows.Scan(&user.ID, &user.Username, &user.Fullname); err != nil {
 			return nil, err
-		}
-		if email.Valid {
-			user.Email = email.String
 		}
 		users = append(users, user)
 	}
@@ -556,10 +554,8 @@ func taskAccessGrantSelectSQL() string {
 		g.can_ping,
 		owner.username,
 		owner.fullname,
-		owner.email,
 		grantee.username,
 		grantee.fullname,
-		grantee.email,
 		g.created_at,
 		g.updated_at,
 		g.revoked_at
@@ -572,7 +568,6 @@ func scanTaskAccessGrant(scanner interface {
 	Scan(dest ...interface{}) error
 }) (*TaskAccessGrant, error) {
 	var grant TaskAccessGrant
-	var ownerEmail, granteeEmail sql.NullString
 	var revokedAt sql.NullTime
 	err := scanner.Scan(
 		&grant.ID,
@@ -584,22 +579,14 @@ func scanTaskAccessGrant(scanner interface {
 		&grant.CanPing,
 		&grant.OwnerUsername,
 		&grant.OwnerFullname,
-		&ownerEmail,
 		&grant.GranteeUsername,
 		&grant.GranteeFullname,
-		&granteeEmail,
 		&grant.CreatedAt,
 		&grant.UpdatedAt,
 		&revokedAt,
 	)
 	if err != nil {
 		return nil, err
-	}
-	if ownerEmail.Valid {
-		grant.OwnerEmail = ownerEmail.String
-	}
-	if granteeEmail.Valid {
-		grant.GranteeEmail = granteeEmail.String
 	}
 	if revokedAt.Valid {
 		grant.RevokedAt = &revokedAt.Time
