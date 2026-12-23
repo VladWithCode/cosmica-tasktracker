@@ -41,6 +41,7 @@ func validFile() *File {
 			ID: ticketID, StoreID: storeID, Kind: "purchase", Date: "2026-12-22", CreatedAt: now, UpdatedAt: now,
 			Items: []db.BackupTicketItem{{ProductID: productID, Packages: 1, Size: 1000, TotalCents: 2650}},
 		}},
+		ShoppingList: []db.BackupShoppingItem{{ProductID: productID, Packages: 1, Size: 1000, CreatedAt: now}},
 	}, now)
 }
 
@@ -87,6 +88,8 @@ func TestDecodeRejectsInvalidFiles(t *testing.T) {
 		"unknown store":       {func(f *File) { f.Tickets[0].StoreID = missing }, ErrInvalidFile},
 		"unknown product":     {func(f *File) { f.Tickets[0].Items[0].ProductID = missing }, ErrInvalidFile},
 		"empty ticket":        {func(f *File) { f.Tickets[0].Items = nil }, ErrInvalidFile},
+		"unknown list item":   {func(f *File) { f.ShoppingList[0].ProductID = missing }, ErrInvalidFile},
+		"repeated list item":  {func(f *File) { f.ShoppingList = append(f.ShoppingList, f.ShoppingList[0]) }, ErrInvalidFile},
 		"infinite ticket day": {func(f *File) { f.Tickets[0].Date = infinity }, ErrInvalidFile},
 		"missing task date":   {func(f *File) { f.Tasks[0].Date = time.Time{} }, ErrInvalidFile},
 	}

@@ -51,6 +51,7 @@ function report(result: Partial<BackupResult>) {
                 stores: none,
                 products: none,
                 tickets: none,
+                shopping_list: none,
                 ...result,
             },
         },

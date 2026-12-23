@@ -124,16 +124,26 @@ type BackupTicket struct {
 	Items     []BackupTicketItem `db:"items" json:"items"`
 }
 
-type BackupData struct {
-	Schedules   []BackupSchedule   `json:"schedules"`
-	Tasks       []BackupTask       `json:"tasks"`
-	Completions []BackupCompletion `json:"completions"`
-	Notes       []BackupNote       `json:"notes"`
-	Stores      []BackupStore      `json:"stores"`
-	Products    []BackupProduct    `json:"products"`
-	Tickets     []BackupTicket     `json:"tickets"`
+type BackupShoppingItem struct {
+	ProductID string    `db:"product_id" json:"product_id"`
+	Packages  int       `db:"packages" json:"packages"`
+	Size      int       `db:"size" json:"size"`
+	Checked   bool      `db:"checked" json:"checked"`
+	CreatedAt time.Time `db:"created_at" json:"created_at"`
 }
 
+type BackupData struct {
+	Schedules    []BackupSchedule     `json:"schedules"`
+	Tasks        []BackupTask         `json:"tasks"`
+	Completions  []BackupCompletion   `json:"completions"`
+	Notes        []BackupNote         `json:"notes"`
+	Stores       []BackupStore        `json:"stores"`
+	Products     []BackupProduct      `json:"products"`
+	Tickets      []BackupTicket       `json:"tickets"`
+	ShoppingList []BackupShoppingItem `json:"shopping_list"`
+}
+
+// IsEmpty does not look at the shopping list, which always has its products.
 func (data *BackupData) IsEmpty() bool {
 	return len(data.Schedules)+len(data.Tasks)+len(data.Completions)+len(data.Notes)+
 		len(data.Stores)+len(data.Products)+len(data.Tickets) == 0
@@ -145,13 +155,14 @@ type BackupCount struct {
 }
 
 type BackupRestoreResult struct {
-	Schedules   BackupCount `json:"schedules"`
-	Tasks       BackupCount `json:"tasks"`
-	Completions BackupCount `json:"completions"`
-	Notes       BackupCount `json:"notes"`
-	Stores      BackupCount `json:"stores"`
-	Products    BackupCount `json:"products"`
-	Tickets     BackupCount `json:"tickets"`
+	Schedules    BackupCount `json:"schedules"`
+	Tasks        BackupCount `json:"tasks"`
+	Completions  BackupCount `json:"completions"`
+	Notes        BackupCount `json:"notes"`
+	Stores       BackupCount `json:"stores"`
+	Products     BackupCount `json:"products"`
+	Tickets      BackupCount `json:"tickets"`
+	ShoppingList BackupCount `json:"shopping_list"`
 }
 
 // ExportBackupData reads everything a user can back up from one snapshot, so

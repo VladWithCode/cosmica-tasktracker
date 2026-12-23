@@ -11,6 +11,7 @@ export interface BackupResult {
     stores: BackupCount;
     products: BackupCount;
     tickets: BackupCount;
+    shopping_list: BackupCount;
 }
 
 export interface BackupReport {

@@ -43,6 +43,12 @@ func exportBackupMarket(ctx context.Context, tx pgx.Tx, userID string, data *Bac
 		ORDER BY t.date, t.created_at, t.id`, userID); err != nil {
 		return fmt.Errorf("export tickets: %w", err)
 	}
+	if data.ShoppingList, err = collectBackupRows[BackupShoppingItem](ctx, tx, `SELECT product_id, packages, size, checked, created_at
+		FROM shopping_list_items
+		WHERE user_id = $1
+		ORDER BY created_at, product_id`, userID); err != nil {
+		return fmt.Errorf("export shopping list: %w", err)
+	}
 	return nil
 }
 
@@ -57,6 +63,9 @@ func restoreBackupMarket(ctx context.Context, tx pgx.Tx, userID string, data *Ba
 	}
 	if err := restoreBackupTickets(ctx, tx, userID, data.Tickets, storeIDs, productIDs, &result.Tickets); err != nil {
 		return fmt.Errorf("tickets: %w", err)
+	}
+	if err := restoreBackupShoppingList(ctx, tx, userID, data.ShoppingList, productIDs, &result.ShoppingList); err != nil {
+		return fmt.Errorf("shopping list: %w", err)
 	}
 	return nil
 }
@@ -239,4 +248,25 @@ func restoreBackupTickets(ctx context.Context, tx pgx.Tx, userID string, tickets
 		}
 	}
 	return tx.SendBatch(ctx, batch).Close()
+}
+
+// The list has each product once, so the product itself says what is missing.
+func restoreBackupShoppingList(ctx context.Context, tx pgx.Tx, userID string, items []BackupShoppingItem, productIDs map[string]backupTarget, count *BackupCount) error {
+	for _, item := range items {
+		cmd, err := tx.Exec(ctx,
+			`INSERT INTO shopping_list_items (user_id, product_id, packages, size, checked, created_at)
+			VALUES ($1, $2, $3, $4, $5, $6)
+			ON CONFLICT (user_id, product_id) DO NOTHING`,
+			userID, productIDs[item.ProductID].id, item.Packages, item.Size, item.Checked, item.CreatedAt,
+		)
+		if err != nil {
+			return err
+		}
+		if cmd.RowsAffected() == 0 {
+			count.Existing++
+		} else {
+			count.New++
+		}
+	}
+	return nil
 }

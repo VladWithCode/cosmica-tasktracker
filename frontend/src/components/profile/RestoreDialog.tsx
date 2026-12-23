@@ -13,6 +13,7 @@ const sections: Array<[key: keyof BackupResult, label: string, ending: "a" | "o"
     ["stores", "Tiendas", "a"],
     ["products", "Productos", "o"],
     ["tickets", "Tickets de compra", "o"],
+    ["shopping_list", "Productos en tu lista", "o"],
 ];
 
 export interface ReviewedBackup {

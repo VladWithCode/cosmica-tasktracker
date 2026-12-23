@@ -87,7 +87,7 @@ without buying.
 
 One list per user, with each product at most once. Saving a new purchase takes
 its products off the list if they were checked. Editing a purchase or saving a
-`price_check` does not. The list is short-lived, so backups leave it out.
+`price_check` does not.
 
 ## Deleting an account
 
@@ -103,14 +103,14 @@ The 3D model that a superadmin assigned to an account, stored as the GLB file it
 
 ## Backups
 
-Users download their routines, tasks, completions, notes, stores, products and tickets as one gzipped JSON file and restore it later (`/api/v1/backup/export`, `/preview`, `/restore`). Stats are not stored: they are recomputed from tasks and completions.
+Users download their routines, tasks, completions, notes, stores, products, tickets and shopping list as one gzipped JSON file and restore it later (`/api/v1/backup/export`, `/preview`, `/restore`). Stats are not stored: they are recomputed from tasks and completions.
 
 - Restore only adds missing rows. It never changes or deletes existing ones, so a cancelled routine stays cancelled.
 - Every row is written under the signed-in user. An ID that belongs to another account is replaced by one derived from the user, so restoring twice adds nothing.
 - Stores and products are also matched by name. When a product with the same name has another unit, the restored one is saved as `name (unit)`, because its sizes would be wrong otherwise.
 - A new column in these tables must be added to `internal/db/backup.go`; `TestBackupKnowsEveryColumn` fails until it is.
 - Raise `SchemaVersion` in `internal/backup/file.go` when older app versions could no longer restore the file correctly.
-- Passwords, sessions, sharing, push subscriptions, character models, the shopping list and the Google Drive connection are left out.
+- Passwords, sessions, sharing, push subscriptions, character models and the Google Drive connection are left out.
 
 ## `google_drive_connections`
 

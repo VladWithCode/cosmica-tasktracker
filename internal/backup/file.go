@@ -225,6 +225,20 @@ func (f *File) validateMarket() error {
 			}
 		}
 	}
+
+	listed := make(map[string]bool, len(f.ShoppingList))
+	for i := range f.ShoppingList {
+		item := &f.ShoppingList[i]
+		if err := registerID(listed, &item.ProductID); err != nil {
+			return invalidf("shopping list %d: %w", i, err)
+		}
+		if err := resolveReference(productIDs, &item.ProductID); err != nil {
+			return invalidf("shopping list %d product: %w", i, err)
+		}
+		if item.CreatedAt.IsZero() {
+			return invalidf("shopping list %d: missing date", i)
+		}
+	}
 	return nil
 }
 
